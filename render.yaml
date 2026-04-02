@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: integrity-python-ai
+    runtime: docker
+    plan: standard
+    
+    # Build configuration
+    dockerfilePath: ./python/Dockerfile
+    dockerContext: ./python
+    
+    # Environment
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHONDONTWRITEBYTECODE
+        value: "1"
+      - key: PORT
+        value: "8001"
+    
+    # Secrets (set in Render dashboard)
+    secretFiles:
+      - name: PYTHON_AI_SERVICE_API_KEY
+        envKey: PYTHON_AI_SERVICE_API_KEY
+    
+    # Health check
+    healthCheckPath: /health
+    healthCheckInterval: 30
+    healthCheckTimeout: 10
+    
+    # Auto-scaling
+    autoDeploy: true
+    maxInstances: 3
+    minInstances: 1
+    
+    # Disk
+    disk:
+      name: model-cache
+      mountPath: /app/models
+      sizeGB: 10
+    
+    # Regions
+    region: oregon
+    
+    # Notifications
+    notifications:
+      - type: slack
+        channel: "#deployments"
