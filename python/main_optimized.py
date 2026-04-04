@@ -1370,6 +1370,10 @@ class SummarizeRequest(BaseModel):
     min_length: Optional[int] = 40
     summary_type: Optional[str] = "hybrid"
 
+class RearrangeRequest(BaseModel):
+    text: str
+    mode: Optional[str] = "random"
+
 # Core functions
 def get_synonyms(word: str) -> List[str]:
     """Get synonyms from dictionary."""
@@ -1497,6 +1501,50 @@ def summarize_text(text: str, max_length: int = 150) -> str:
 
     return summary
 
+def rearrange_statements(text: str, mode: str = "random") -> str:
+    """Rearrange sentences/statements in text.
+    
+    Modes:
+    - random: shuffle sentences randomly
+    - reverse: reverse sentence order
+    - keyword: reorder by keyword frequency (important first)
+    - length: reorder by sentence length (longest first)
+    """
+    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+    
+    if len(sentences) <= 1:
+        return text
+    
+    if mode == "random":
+        rearranged = sentences.copy()
+        random.shuffle(rearranged)
+    
+    elif mode == "reverse":
+        rearranged = sentences[::-1]
+    
+    elif mode == "keyword":
+        # Score by keyword frequency
+        words = re.findall(r'\b\w+\b', text.lower())
+        freq = {}
+        for w in words:
+            if w not in SKIP_WORDS and len(w) > 3:
+                freq[w] = freq.get(w, 0) + 1
+        
+        def score(sentence):
+            return sum(freq.get(w, 0) for w in re.findall(r'\b\w+\b', sentence.lower()))
+        
+        rearranged = sorted(sentences, key=score, reverse=True)
+    
+    elif mode == "length":
+        rearranged = sorted(sentences, key=len, reverse=True)
+    
+    else:
+        rearranged = sentences
+    
+    result = " ".join(rearranged)
+    logger.info(f"Rearranged statements: mode={mode}, sentences={len(sentences)}")
+    return result
+
 # API Routes
 @app.get("/health")
 def health():
@@ -1512,7 +1560,7 @@ def root():
     return {
         "service": "IntegrityScan AI Service",
         "version": "7.0.0",
-        "features": ["paraphrase", "humanize", "similarity", "summarize"]
+        "features": ["paraphrase", "humanize", "similarity", "summarize", "rearrange"]
     }
 
 @app.post("/paraphrase")
@@ -1635,6 +1683,26 @@ def statistics(req: TextRequest):
         "character_count": len(text),
         "sentence_count": len(sentences),
         "unique_words": len(set(w.lower() for w in words))
+    }
+
+@app.post("/rearrange")
+def rearrange(req: RearrangeRequest):
+    text = req.text.strip()
+    if len(text) < 20:
+        raise HTTPException(status_code=422, detail="Text too short")
+    
+    # Validate mode
+    valid_modes = ["random", "reverse", "keyword", "length"]
+    if req.mode not in valid_modes:
+        raise HTTPException(status_code=422, detail=f"Invalid mode. Use: {', '.join(valid_modes)}")
+    
+    result = rearrange_statements(text, req.mode)
+    
+    return {
+        "original": text,
+        "rearranged": result,
+        "mode": req.mode,
+        "method": "statement-rearrangement"
     }
 
 if __name__ == "__main__":
