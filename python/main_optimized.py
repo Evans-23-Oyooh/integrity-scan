@@ -1336,17 +1336,14 @@ CUSTOM_VOCAB = load_custom_vocabulary()
 SYNONYMS.update(CUSTOM_VOCAB)
 logger.info(f"📚 Total vocabulary: {len(SYNONYMS)} words")
 
-# Words to skip - minimal set
+# Words to skip - only essential function words
 SKIP_WORDS = {
-    'the','a','an','and','or','but','in','on','at','to','for','of','with',
-    'by','from','as','is','was','are','were','be','been','being',
-    'i','you','he','she','it','we','they','them','my','your','his','her','its','our',
+    'the','a','an','and','or','but','in','on','at','to','for','of','with','by','from',
 }
 
 # Meaning-critical words
 MEANING_CRITICAL = {
     'not','no','never','neither','nor','none','nothing','nobody','nowhere',
-    'must','shall','ought','dare',
 }
 
 # Request schemas
@@ -1390,8 +1387,8 @@ def replace_synonyms(text: str, rate: float) -> str:
         punctuation = re.sub(r'[a-zA-Z\-]', '', word)
         word_lower = word_clean.lower()
 
-        # Skip short/function/critical words
-        if word_lower in SKIP_WORDS or word_lower in MEANING_CRITICAL or len(word_clean) <= 3:
+        # Skip only essential function words and critical meaning words
+        if word_lower in SKIP_WORDS or word_lower in MEANING_CRITICAL or len(word_clean) <= 2:
             result.append(word)
             continue
 
