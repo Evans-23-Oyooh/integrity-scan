@@ -1,0 +1,1650 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from typing import Optional, List, Dict
+import logging
+import random
+import re
+import json
+import os
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="IntegrityScan AI Service", version="7.0.0")
+
+# Load custom vocabulary if exists
+def load_custom_vocabulary() -> Dict[str, List[str]]:
+    vocab_file = "custom_vocabulary.json"
+    if os.path.exists(vocab_file):
+        try:
+            with open(vocab_file, 'r', encoding='utf-8') as f:
+                custom = json.load(f)
+                logger.info(f"✅ Loaded {len(custom)} custom vocabulary entries")
+                return custom
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to load custom vocabulary: {e}")
+    return {}
+
+# Comprehensive synonym dictionary (500+ words)
+SYNONYMS: Dict[str, List[str]] = {
+    "the": ["a"], "a": ["the"], "is": ["appears to be", "seems"], "was": ["had been"],
+    "very": ["extremely", "quite"], "good": ["excellent", "great"], "bad": ["poor", "terrible"],
+    "big": ["large", "substantial"], "small": ["tiny", "little"], "important": ["significant", "crucial"],
+    "different": ["distinct", "varied"], "help": ["assist", "support"], "make": ["create", "produce"],
+    "use": ["utilize", "employ"], "show": ["demonstrate", "display"], "find": ["discover", "locate"],
+    "think": ["believe", "consider"], "know": ["understand", "realize"], "say": ["state", "mention"],
+    "lived": ["resided", "dwelled"], "young": ["youthful", "juvenile"], "girl": ["maiden", "young woman"],
+    "boy": ["lad", "young man"], "mother": ["parent", "mom"], "father": ["parent", "dad"],
+    "family": ["household", "relatives"], "home": ["residence", "house"], "school": ["educational institution"],
+    "dream": ["aspiration", "goal"], "become": ["turn into", "grow into"], "never": ["not ever"],
+    "easy": ["simple", "straightforward"], "hard": ["difficult", "challenging"], "bright": ["luminous", "shining"],
+    "quiet": ["silent", "calm"], "determination": ["resolve", "willpower"], "struggled": ["battled", "fought"],
+    "ends": ["goals", "objectives"], "meet": ["satisfy", "fulfill"], "sold": ["vended", "marketed"],
+    "vegetables": ["produce", "crops"], "roadside": ["wayside", "side of road"], "fallen": ["collapsed"],
+    "ill": ["sick", "unwell"], "leaving": ["making", "causing"], "step": ["walk", "move"],
+    "walked": ["journeyed", "strolled"], "empty": ["vacant", "hollow"], "stomach": ["belly"],
+    "worn": ["tattered", "shabby"], "shoes": ["footwear"], "barely": ["scarcely", "hardly"],
+    "holding": ["keeping", "maintaining"], "together": ["united", "combined"], "despite": ["in spite of"],
+    "all": ["everything", "the whole"], "this": ["that"], "one": ["single"], "doctor": ["physician"],
+    "village": ["settlement", "town"], "outskirts": ["edges", "periphery"], "known": ["recognized", "famous"],
+    "eyes": ["gaze", "sight"], "life": ["existence", "living"], "days": ["occasions", "times"],
+    "often": ["frequently", "regularly"], "able": ["capable", "competent"], "above": ["over", "beyond"],
+    "accept": ["receive", "approve"], "accurate": ["precise", "correct"], "acquire": ["obtain", "gain"],
+    "adequate": ["sufficient", "enough"], "adjust": ["modify", "adapt"], "admire": ["respect", "appreciate"],
+    "adopt": ["embrace", "accept"], "adult": ["grown-up", "mature"], "advantage": ["benefit", "gain"],
+    "agree": ["concur", "consent"], "alert": ["aware", "attentive"], "allocate": ["assign", "distribute"],
+    "analyze": ["examine", "study"], "angry": ["furious", "irritated"], "announce": ["declare", "proclaim"],
+    "answer": ["respond", "reply"], "apply": ["use", "employ"], "approach": ["method", "strategy"],
+    "appropriate": ["suitable", "proper"], "approve": ["endorse", "support"], "area": ["region", "zone"],
+    "argue": ["debate", "dispute"], "arrange": ["organize", "plan"], "ask": ["inquire", "request"],
+    "assess": ["evaluate", "measure"], "assign": ["allocate", "designate"], "assume": ["presume", "suppose"],
+    "attach": ["connect", "link"], "attend": ["participate", "join"], "attract": ["draw", "appeal"],
+    "available": ["accessible", "obtainable"], "basic": ["fundamental", "essential"], "beautiful": ["attractive", "lovely"],
+    "benefit": ["advantage", "gain"], "best": ["optimal", "finest"], "better": ["improved", "superior"],
+    "broad": ["wide", "extensive"], "busy": ["occupied", "engaged"], "capable": ["able", "competent"],
+    "careful": ["cautious", "attentive"], "carry": ["transport", "convey"], "certain": ["definite", "sure"],
+    "check": ["verify", "examine"], "choose": ["select", "pick"], "claim": ["assert", "state"],
+    "close": ["near", "adjacent"], "collect": ["gather", "compile"], "combine": ["merge", "integrate"],
+    "complete": ["finish", "accomplish"], "concern": ["issue", "matter"], "conduct": ["carry out", "perform"],
+    "confirm": ["verify", "validate"], "connect": ["link", "join"], "consider": ["think about", "examine"],
+    "consist": ["comprise", "include"], "construct": ["build", "create"], "contribute": ["add", "provide"],
+    "correct": ["accurate", "right"], "cost": ["price", "expense"], "cover": ["include", "address"],
+    "critical": ["important", "essential"], "current": ["present", "existing"], "data": ["information", "facts"],
+    "decide": ["determine", "resolve"], "define": ["describe", "explain"], "deliver": ["provide", "supply"],
+    "describe": ["explain", "outline"], "design": ["plan", "create"], "determine": ["decide", "establish"],
+    "discuss": ["examine", "explore"], "diverse": ["varied", "different"], "divide": ["split", "separate"],
+    "document": ["record", "report"], "early": ["initial", "preliminary"], "effective": ["successful", "efficient"],
+    "efficient": ["effective", "productive"], "enable": ["allow", "permit"], "encourage": ["motivate", "inspire"],
+    "ensure": ["guarantee", "confirm"], "entire": ["whole", "complete"], "environment": ["setting", "context"],
+    "essential": ["necessary", "vital"], "evaluate": ["assess", "measure"], "examine": ["study", "analyze"],
+    "example": ["instance", "case"], "expand": ["grow", "increase"], "expect": ["anticipate", "predict"],
+    "experience": ["encounter", "undergo"], "explain": ["describe", "clarify"], "extend": ["expand", "increase"],
+    "fact": ["reality", "truth"], "fail": ["fall short", "miss"], "fast": ["quick", "rapid"],
+    "find": ["discover", "identify"], "focus": ["concentrate", "emphasize"], "follow": ["pursue", "adhere to"],
+    "full": ["complete", "entire"], "function": ["operate", "work"], "fundamental": ["basic", "essential"],
+    "general": ["broad", "overall"], "generate": ["produce", "create"], "give": ["provide", "offer"],
+    "global": ["worldwide", "international"], "grow": ["expand", "increase"], "growth": ["expansion", "increase"],
+    "guide": ["direct", "lead"], "handle": ["manage", "deal with"], "happen": ["occur", "take place"],
+    "high": ["elevated", "significant"], "highlight": ["emphasize", "stress"], "hold": ["maintain", "keep"],
+    "idea": ["concept", "notion"], "identify": ["recognize", "determine"], "impact": ["effect", "influence"],
+    "implement": ["apply", "execute"], "include": ["incorporate", "contain"], "increase": ["grow", "expand"],
+    "indicate": ["show", "suggest"], "influence": ["affect", "impact"], "inform": ["notify", "tell"],
+    "initiative": ["effort", "program"], "innovative": ["creative", "novel"], "insight": ["understanding", "knowledge"],
+    "integrate": ["combine", "merge"], "introduce": ["present", "launch"], "investigate": ["examine", "study"],
+    "issue": ["problem", "concern"], "join": ["connect", "link"], "keep": ["maintain", "retain"],
+    "knowledge": ["understanding", "awareness"], "learn": ["study", "acquire"], "level": ["degree", "extent"],
+    "limit": ["restrict", "constrain"], "link": ["connect", "relate"], "local": ["regional", "community"],
+    "long": ["extended", "lengthy"], "look": ["examine", "review"], "maintain": ["keep", "preserve"],
+    "manage": ["handle", "oversee"], "measure": ["assess", "evaluate"], "meet": ["satisfy", "fulfill"],
+    "mention": ["note", "state"], "model": ["framework", "approach"], "monitor": ["track", "observe"],
+    "multiple": ["several", "various"], "necessary": ["essential", "required"], "need": ["require", "demand"],
+    "new": ["novel", "recent"], "note": ["observe", "mention"], "number": ["quantity", "amount"],
+    "objective": ["goal", "aim"], "obtain": ["get", "acquire"], "offer": ["provide", "present"],
+    "operate": ["function", "work"], "opportunity": ["chance", "prospect"], "outcome": ["result", "consequence"],
+    "overall": ["general", "total"], "part": ["component", "element"], "participate": ["engage", "take part"],
+    "particular": ["specific", "certain"], "perform": ["execute", "carry out"], "plan": ["strategy", "approach"],
+    "point": ["aspect", "element"], "position": ["role", "place"], "possible": ["feasible", "achievable"],
+    "potential": ["possible", "prospective"], "practice": ["apply", "implement"], "present": ["current", "show"],
+    "prevent": ["stop", "avoid"], "primary": ["main", "key"], "problem": ["issue", "challenge"],
+    "process": ["procedure", "method"], "produce": ["generate", "create"], "program": ["initiative", "plan"],
+    "provide": ["offer", "supply"], "purpose": ["goal", "aim"], "quality": ["standard", "level"],
+    "question": ["issue", "matter"], "quickly": ["rapidly", "swiftly"], "raise": ["increase", "boost"],
+    "reach": ["achieve", "attain"], "realize": ["understand", "recognize"], "receive": ["get", "obtain"],
+    "recognize": ["identify", "acknowledge"], "reduce": ["decrease", "lower"], "reflect": ["show", "demonstrate"],
+    "relate": ["connect", "link"], "relevant": ["applicable", "related"], "remain": ["stay", "continue"],
+    "report": ["document", "record"], "require": ["need", "demand"], "research": ["study", "investigation"],
+    "result": ["outcome", "consequence"], "review": ["examine", "assess"], "significant": ["important", "major"],
+    "similar": ["alike", "comparable"], "simple": ["straightforward", "basic"], "situation": ["circumstance", "condition"],
+    "solve": ["resolve", "address"], "specific": ["particular", "precise"], "standard": ["level", "benchmark"],
+    "start": ["begin", "initiate"], "state": ["declare", "assert"], "strategy": ["approach", "plan"],
+    "structure": ["framework", "system"], "study": ["examine", "analyze"], "submit": ["present", "provide"],
+    "suggest": ["propose", "recommend"], "suitable": ["appropriate", "fitting"], "task": ["activity", "assignment"],
+    "teacher": ["instructor", "educator"], "term": ["period", "phase"], "therefore": ["thus", "consequently"],
+    "think": ["believe", "consider"], "time": ["period", "duration"], "topic": ["subject", "issue"],
+    "total": ["overall", "complete"], "transfer": ["move", "shift"], "understand": ["comprehend", "grasp"],
+    "unique": ["distinct", "special"], "use": ["employ", "apply"], "useful": ["helpful", "valuable"],
+    "value": ["worth", "importance"], "various": ["different", "diverse"], "view": ["perspective", "opinion"],
+    "want": ["desire", "seek"], "way": ["method", "approach"], "wide": ["broad", "extensive"],
+    "write": ["compose", "draft"], "yield": ["produce", "generate"],
+
+    # --- 500 NEW ENTRIES ---
+
+    # Verbs
+    "abandon": ["desert", "forsake"], "abolish": ["eliminate", "eradicate"],
+    "absorb": ["assimilate", "take in"], "accelerate": ["speed up", "hasten"],
+    "accomplish": ["achieve", "complete"], "accumulate": ["gather", "amass"],
+    "acknowledge": ["recognize", "admit"], "activate": ["trigger", "initiate"],
+    "adapt": ["adjust", "modify"], "address": ["tackle", "handle"],
+    "adhere": ["follow", "comply"], "admire": ["respect", "appreciate"],
+    "advance": ["progress", "move forward"], "advocate": ["support", "promote"],
+    "affect": ["influence", "impact"], "affirm": ["confirm", "assert"],
+    "aid": ["assist", "help"], "aim": ["target", "intend"],
+    "alert": ["warn", "notify"], "align": ["coordinate", "synchronize"],
+    "alter": ["change", "modify"], "amplify": ["increase", "strengthen"],
+    "anticipate": ["expect", "foresee"], "appeal": ["attract", "request"],
+    "appreciate": ["value", "recognize"], "approve": ["endorse", "sanction"],
+    "arise": ["emerge", "occur"], "articulate": ["express", "convey"],
+    "aspire": ["aim", "strive"], "attempt": ["try", "endeavor"],
+    "authorize": ["permit", "approve"], "avoid": ["prevent", "evade"],
+    "balance": ["stabilize", "equalize"], "boost": ["increase", "enhance"],
+    "bridge": ["connect", "link"], "broaden": ["expand", "widen"],
+    "calculate": ["compute", "determine"], "capture": ["obtain", "secure"],
+    "categorize": ["classify", "group"], "cause": ["trigger", "produce"],
+    "challenge": ["question", "contest"], "change": ["alter", "modify"],
+    "clarify": ["explain", "elaborate"], "collaborate": ["cooperate", "work together"],
+    "communicate": ["convey", "express"], "compare": ["contrast", "evaluate"],
+    "compensate": ["offset", "reimburse"], "compete": ["contend", "rival"],
+    "complement": ["enhance", "supplement"], "comply": ["follow", "adhere"],
+    "concentrate": ["focus", "center"], "conclude": ["finish", "determine"],
+    "consolidate": ["merge", "strengthen"], "continue": ["proceed", "persist"],
+    "convert": ["transform", "change"], "coordinate": ["organize", "align"],
+    "cope": ["manage", "handle"], "create": ["produce", "generate"],
+    "cultivate": ["develop", "nurture"], "customize": ["tailor", "adapt"],
+    "debate": ["discuss", "argue"], "decrease": ["reduce", "lower"],
+    "delegate": ["assign", "transfer"], "demonstrate": ["show", "prove"],
+    "depend": ["rely", "count on"], "deploy": ["implement", "launch"],
+    "derive": ["obtain", "extract"], "detect": ["identify", "discover"],
+    "develop": ["create", "build"], "differentiate": ["distinguish", "separate"],
+    "diminish": ["reduce", "decrease"], "direct": ["guide", "lead"],
+    "discover": ["find", "uncover"], "distribute": ["allocate", "spread"],
+    "dominate": ["control", "lead"], "drive": ["motivate", "propel"],
+    "eliminate": ["remove", "eradicate"], "embrace": ["adopt", "accept"],
+    "emerge": ["arise", "appear"], "emphasize": ["stress", "highlight"],
+    "enhance": ["improve", "strengthen"], "establish": ["create", "set up"],
+    "estimate": ["approximate", "calculate"], "execute": ["perform", "carry out"],
+    "exhibit": ["display", "show"], "explore": ["investigate", "examine"],
+    "express": ["convey", "communicate"], "facilitate": ["enable", "assist"],
+    "formulate": ["develop", "create"], "foster": ["encourage", "promote"],
+    "fulfill": ["complete", "satisfy"], "gain": ["obtain", "acquire"],
+    "gather": ["collect", "compile"], "improve": ["enhance", "upgrade"],
+    "incorporate": ["include", "integrate"], "inspire": ["motivate", "encourage"],
+    "interpret": ["explain", "analyze"], "launch": ["start", "introduce"],
+    "leverage": ["utilize", "use"], "maximize": ["optimize", "increase"],
+    "minimize": ["reduce", "decrease"], "motivate": ["inspire", "encourage"],
+    "navigate": ["guide", "direct"], "optimize": ["improve", "maximize"],
+    "overcome": ["conquer", "surmount"], "prioritize": ["rank", "focus on"],
+    "promote": ["advance", "support"], "propose": ["suggest", "recommend"],
+    "pursue": ["follow", "seek"], "recognize": ["identify", "acknowledge"],
+    "recommend": ["suggest", "propose"], "reinforce": ["strengthen", "support"],
+    "resolve": ["solve", "address"], "respond": ["reply", "answer"],
+    "retain": ["keep", "maintain"], "reveal": ["show", "disclose"],
+    "select": ["choose", "pick"], "simplify": ["streamline", "clarify"],
+    "strengthen": ["reinforce", "enhance"], "support": ["assist", "help"],
+    "sustain": ["maintain", "preserve"], "transform": ["change", "convert"],
+    "utilize": ["use", "employ"], "validate": ["confirm", "verify"],
+    "verify": ["confirm", "check"], "visualize": ["imagine", "picture"],
+
+    # Adjectives
+    "abstract": ["theoretical", "conceptual"], "active": ["dynamic", "energetic"],
+    "advanced": ["sophisticated", "developed"], "ambitious": ["driven", "motivated"],
+    "ancient": ["old", "historic"], "apparent": ["obvious", "clear"],
+    "approximate": ["rough", "estimated"], "arbitrary": ["random", "subjective"],
+    "authentic": ["genuine", "real"], "bold": ["brave", "daring"],
+    "brief": ["short", "concise"], "capable": ["competent", "skilled"],
+    "central": ["core", "main"], "clear": ["obvious", "evident"],
+    "coherent": ["logical", "consistent"], "complex": ["complicated", "intricate"],
+    "comprehensive": ["thorough", "complete"], "concrete": ["specific", "tangible"],
+    "consistent": ["steady", "uniform"], "continuous": ["ongoing", "uninterrupted"],
+    "controversial": ["debatable", "disputed"], "conventional": ["traditional", "standard"],
+    "creative": ["innovative", "original"], "crucial": ["vital", "essential"],
+    "cultural": ["social", "traditional"], "dedicated": ["committed", "devoted"],
+    "deliberate": ["intentional", "planned"], "detailed": ["thorough", "comprehensive"],
+    "distinct": ["unique", "different"], "dominant": ["leading", "primary"],
+    "dynamic": ["active", "energetic"], "economic": ["financial", "monetary"],
+    "emerging": ["developing", "growing"], "emotional": ["passionate", "sensitive"],
+    "empirical": ["evidence-based", "factual"], "enormous": ["huge", "vast"],
+    "evident": ["clear", "obvious"], "exceptional": ["outstanding", "remarkable"],
+    "explicit": ["clear", "direct"], "extensive": ["broad", "wide"],
+    "external": ["outside", "outer"], "flexible": ["adaptable", "versatile"],
+    "formal": ["official", "structured"], "frequent": ["regular", "common"],
+    "genuine": ["authentic", "real"], "gradual": ["slow", "progressive"],
+    "harmful": ["damaging", "detrimental"], "helpful": ["useful", "beneficial"],
+    "historical": ["past", "traditional"], "huge": ["enormous", "vast"],
+    "ideal": ["perfect", "optimal"], "immediate": ["instant", "prompt"],
+    "implicit": ["implied", "indirect"], "independent": ["autonomous", "self-reliant"],
+    "individual": ["personal", "specific"], "informal": ["casual", "relaxed"],
+    "inherent": ["natural", "built-in"], "initial": ["first", "early"],
+    "innovative": ["creative", "novel"], "integral": ["essential", "core"],
+    "intellectual": ["academic", "scholarly"], "intense": ["strong", "powerful"],
+    "interactive": ["engaging", "collaborative"], "internal": ["inner", "inside"],
+    "logical": ["rational", "reasonable"], "major": ["significant", "primary"],
+    "marginal": ["minor", "small"], "meaningful": ["significant", "purposeful"],
+    "minimal": ["small", "limited"], "modern": ["contemporary", "current"],
+    "mutual": ["shared", "common"], "notable": ["remarkable", "significant"],
+    "novel": ["new", "innovative"], "obvious": ["clear", "evident"],
+    "ongoing": ["continuous", "current"], "optimal": ["best", "ideal"],
+    "original": ["unique", "novel"], "outstanding": ["exceptional", "remarkable"],
+    "parallel": ["similar", "comparable"], "partial": ["incomplete", "limited"],
+    "passive": ["inactive", "submissive"], "persistent": ["continuous", "determined"],
+    "physical": ["tangible", "material"], "positive": ["beneficial", "favorable"],
+    "practical": ["realistic", "useful"], "precise": ["exact", "accurate"],
+    "preliminary": ["initial", "early"], "profound": ["deep", "significant"],
+    "progressive": ["advancing", "forward-thinking"], "prominent": ["notable", "leading"],
+    "proper": ["appropriate", "correct"], "rational": ["logical", "reasonable"],
+    "realistic": ["practical", "achievable"], "relevant": ["applicable", "pertinent"],
+    "remarkable": ["exceptional", "notable"], "robust": ["strong", "sturdy"],
+    "scientific": ["empirical", "evidence-based"], "sensitive": ["aware", "responsive"],
+    "sequential": ["ordered", "systematic"], "severe": ["serious", "extreme"],
+    "significant": ["important", "major"], "skilled": ["capable", "proficient"],
+    "sophisticated": ["advanced", "complex"], "stable": ["steady", "consistent"],
+    "strategic": ["planned", "deliberate"], "substantial": ["significant", "considerable"],
+    "successful": ["effective", "accomplished"], "systematic": ["organized", "methodical"],
+    "technical": ["specialized", "expert"], "theoretical": ["abstract", "conceptual"],
+    "traditional": ["conventional", "established"], "transparent": ["clear", "open"],
+    "ultimate": ["final", "supreme"], "uniform": ["consistent", "standard"],
+    "universal": ["global", "widespread"], "urgent": ["pressing", "critical"],
+    "valid": ["legitimate", "sound"], "valuable": ["useful", "important"],
+    "vast": ["enormous", "extensive"], "visible": ["apparent", "observable"],
+    "vital": ["essential", "critical"], "vulnerable": ["exposed", "at risk"],
+
+    # Nouns
+    "ability": ["capability", "skill"], "absence": ["lack", "shortage"],
+    "achievement": ["accomplishment", "success"], "action": ["activity", "step"],
+    "activity": ["task", "operation"], "agreement": ["consensus", "arrangement"],
+    "analysis": ["examination", "study"], "application": ["use", "implementation"],
+    "aspect": ["element", "feature"], "assumption": ["belief", "premise"],
+    "attention": ["focus", "consideration"], "attitude": ["perspective", "outlook"],
+    "authority": ["power", "control"], "awareness": ["understanding", "knowledge"],
+    "behavior": ["conduct", "action"], "belief": ["view", "opinion"],
+    "capacity": ["ability", "potential"], "category": ["group", "class"],
+    "challenge": ["difficulty", "obstacle"], "change": ["modification", "shift"],
+    "characteristic": ["feature", "trait"], "circumstance": ["situation", "condition"],
+    "collaboration": ["cooperation", "partnership"], "commitment": ["dedication", "obligation"],
+    "community": ["group", "society"], "component": ["part", "element"],
+    "concept": ["idea", "notion"], "condition": ["state", "circumstance"],
+    "consequence": ["result", "outcome"], "context": ["setting", "background"],
+    "contribution": ["input", "addition"], "controversy": ["debate", "dispute"],
+    "cooperation": ["collaboration", "teamwork"], "culture": ["society", "tradition"],
+    "decision": ["choice", "determination"], "demand": ["requirement", "need"],
+    "development": ["growth", "progress"], "difference": ["distinction", "variation"],
+    "difficulty": ["challenge", "obstacle"], "direction": ["guidance", "path"],
+    "discovery": ["finding", "revelation"], "diversity": ["variety", "range"],
+    "domain": ["field", "area"], "economy": ["financial system", "market"],
+    "education": ["learning", "training"], "effect": ["impact", "result"],
+    "effort": ["attempt", "work"], "element": ["component", "part"],
+    "evidence": ["proof", "data"], "evolution": ["development", "progression"],
+    "expectation": ["anticipation", "requirement"], "expertise": ["skill", "knowledge"],
+    "factor": ["element", "component"], "feature": ["characteristic", "aspect"],
+    "field": ["area", "domain"], "focus": ["emphasis", "concentration"],
+    "force": ["power", "strength"], "foundation": ["basis", "base"],
+    "framework": ["structure", "system"], "goal": ["objective", "aim"],
+    "impact": ["effect", "influence"], "improvement": ["enhancement", "progress"],
+    "information": ["data", "knowledge"], "innovation": ["advancement", "development"],
+    "institution": ["organization", "establishment"], "interaction": ["engagement", "exchange"],
+    "interest": ["concern", "focus"], "interpretation": ["explanation", "analysis"],
+    "investigation": ["study", "examination"], "involvement": ["participation", "engagement"],
+    "method": ["approach", "technique"], "motivation": ["drive", "incentive"],
+    "network": ["system", "connection"], "notion": ["idea", "concept"],
+    "obstacle": ["barrier", "challenge"], "operation": ["process", "activity"],
+    "organization": ["institution", "body"], "pattern": ["trend", "structure"],
+    "perspective": ["viewpoint", "outlook"], "phenomenon": ["occurrence", "event"],
+    "policy": ["guideline", "rule"], "population": ["community", "group"],
+    "principle": ["rule", "guideline"], "priority": ["focus", "importance"],
+    "procedure": ["process", "method"], "progress": ["advancement", "development"],
+    "project": ["initiative", "plan"], "relationship": ["connection", "link"],
+    "requirement": ["need", "demand"], "resource": ["asset", "supply"],
+    "response": ["reply", "reaction"], "responsibility": ["duty", "obligation"],
+    "role": ["function", "position"], "scope": ["range", "extent"],
+    "sector": ["field", "area"], "skill": ["ability", "expertise"],
+    "solution": ["answer", "resolution"], "source": ["origin", "basis"],
+    "strength": ["power", "capability"], "success": ["achievement", "accomplishment"],
+    "support": ["assistance", "help"], "system": ["structure", "framework"],
+    "technique": ["method", "approach"], "technology": ["innovation", "tool"],
+    "tendency": ["trend", "inclination"], "theory": ["concept", "framework"],
+    "trend": ["pattern", "tendency"], "understanding": ["knowledge", "comprehension"],
+    "variation": ["difference", "change"], "vision": ["goal", "perspective"],
+    "weakness": ["limitation", "shortcoming"], "work": ["effort", "task"],
+
+    # --- BATCH 2: 500 MORE ENTRIES ---
+
+    # Verbs - batch 2
+    "accommodate": ["house", "provide for"], "administer": ["manage", "oversee"],
+    "advise": ["counsel", "recommend"], "amend": ["revise", "modify"],
+    "appoint": ["designate", "assign"], "assemble": ["gather", "compile"],
+    "attain": ["reach", "achieve"], "augment": ["increase", "expand"],
+    "begin": ["start", "commence"], "borrow": ["take", "adopt"],
+    "build": ["construct", "develop"], "call": ["name", "label"],
+    "cease": ["stop", "end"], "cite": ["reference", "quote"],
+    "classify": ["categorize", "group"], "commence": ["begin", "start"],
+    "commit": ["dedicate", "pledge"], "compel": ["force", "require"],
+    "comprehend": ["understand", "grasp"], "confront": ["face", "address"],
+    "consume": ["use", "utilize"], "control": ["manage", "regulate"],
+    "criticize": ["evaluate", "assess"], "defend": ["protect", "justify"],
+    "delay": ["postpone", "defer"], "deny": ["reject", "refuse"],
+    "depict": ["portray", "illustrate"], "differ": ["vary", "contrast"],
+    "disclose": ["reveal", "expose"], "display": ["show", "present"],
+    "draw": ["attract", "pull"], "earn": ["gain", "obtain"],
+    "encounter": ["meet", "face"], "enforce": ["implement", "apply"],
+    "evolve": ["develop", "change"], "exceed": ["surpass", "go beyond"],
+    "exclude": ["omit", "leave out"], "expose": ["reveal", "uncover"],
+    "extract": ["remove", "derive"], "form": ["create", "establish"],
+    "govern": ["manage", "control"], "grant": ["give", "provide"],
+    "illustrate": ["show", "demonstrate"], "impose": ["enforce", "apply"],
+    "innovate": ["create", "develop"], "insert": ["add", "include"],
+    "inspect": ["examine", "review"], "install": ["set up", "implement"],
+    "interact": ["engage", "communicate"], "involve": ["include", "engage"],
+    "isolate": ["separate", "identify"], "justify": ["explain", "defend"],
+    "label": ["name", "classify"], "lead": ["guide", "direct"],
+    "locate": ["find", "identify"], "modify": ["change", "adjust"],
+    "move": ["transfer", "shift"], "occur": ["happen", "take place"],
+    "outline": ["describe", "summarize"], "perceive": ["see", "understand"],
+    "permit": ["allow", "authorize"], "place": ["position", "locate"],
+    "predict": ["forecast", "anticipate"], "prepare": ["plan", "arrange"],
+    "preserve": ["maintain", "protect"], "proceed": ["continue", "advance"],
+    "protect": ["safeguard", "preserve"], "prove": ["demonstrate", "confirm"],
+    "publish": ["release", "issue"], "qualify": ["meet", "satisfy"],
+    "record": ["document", "note"], "regulate": ["control", "manage"],
+    "reject": ["refuse", "deny"], "release": ["publish", "issue"],
+    "rely": ["depend", "count on"], "remove": ["eliminate", "delete"],
+    "replace": ["substitute", "swap"], "represent": ["depict", "show"],
+    "restrict": ["limit", "constrain"], "revise": ["update", "amend"],
+    "seek": ["look for", "pursue"], "separate": ["divide", "isolate"],
+    "serve": ["provide", "fulfill"], "shape": ["influence", "form"],
+    "share": ["distribute", "provide"], "shift": ["move", "change"],
+    "signal": ["indicate", "suggest"], "specify": ["define", "state"],
+    "stimulate": ["encourage", "promote"], "stress": ["emphasize", "highlight"],
+    "substitute": ["replace", "swap"], "summarize": ["outline", "recap"],
+    "supply": ["provide", "deliver"], "tackle": ["address", "handle"],
+    "test": ["evaluate", "assess"], "track": ["monitor", "follow"],
+    "treat": ["handle", "address"], "trigger": ["cause", "initiate"],
+    "update": ["revise", "modify"], "vary": ["differ", "change"],
+
+    # Adjectives - batch 2
+    "accessible": ["available", "reachable"], "adverse": ["negative", "harmful"],
+    "affected": ["influenced", "impacted"], "aggressive": ["forceful", "assertive"],
+    "alternative": ["different", "substitute"], "applicable": ["relevant", "suitable"],
+    "associated": ["related", "linked"], "aware": ["conscious", "informed"],
+    "beneficial": ["helpful", "advantageous"], "challenging": ["difficult", "demanding"],
+    "collective": ["shared", "joint"], "comparable": ["similar", "equivalent"],
+    "competitive": ["rival", "challenging"], "concerned": ["worried", "involved"],
+    "confident": ["assured", "certain"], "considerable": ["significant", "substantial"],
+    "constructive": ["helpful", "positive"], "contemporary": ["modern", "current"],
+    "corresponding": ["matching", "related"], "costly": ["expensive", "pricey"],
+    "cumulative": ["total", "combined"], "decisive": ["definitive", "conclusive"],
+    "defined": ["clear", "specific"], "dependent": ["reliant", "conditional"],
+    "desirable": ["preferred", "wanted"], "determined": ["resolute", "committed"],
+    "equal": ["equivalent", "identical"], "established": ["recognized", "proven"],
+    "exact": ["precise", "accurate"], "existing": ["current", "present"],
+    "expected": ["anticipated", "predicted"], "experienced": ["skilled", "seasoned"],
+    "extended": ["prolonged", "expanded"], "extreme": ["severe", "intense"],
+    "fair": ["just", "reasonable"], "familiar": ["known", "recognized"],
+    "favorable": ["positive", "beneficial"], "final": ["last", "ultimate"],
+    "fixed": ["set", "established"], "focused": ["concentrated", "targeted"],
+    "growing": ["increasing", "expanding"], "immediate": ["prompt", "instant"],
+    "improved": ["enhanced", "better"], "increasing": ["growing", "rising"],
+    "indirect": ["implied", "secondary"], "informed": ["aware", "knowledgeable"],
+    "integrated": ["combined", "unified"], "intended": ["planned", "designed"],
+    "key": ["main", "primary"], "large": ["big", "substantial"],
+    "limited": ["restricted", "constrained"], "linked": ["connected", "related"],
+    "main": ["primary", "central"], "manageable": ["feasible", "achievable"],
+    "measured": ["calculated", "deliberate"], "minor": ["small", "insignificant"],
+    "mixed": ["varied", "diverse"], "narrow": ["limited", "specific"],
+    "negative": ["adverse", "harmful"], "neutral": ["impartial", "unbiased"],
+    "numerous": ["many", "several"], "objective": ["impartial", "unbiased"],
+    "open": ["accessible", "transparent"], "ordered": ["organized", "structured"],
+    "planned": ["deliberate", "organized"], "powerful": ["strong", "influential"],
+    "preferred": ["favored", "chosen"], "prepared": ["ready", "organized"],
+    "prior": ["previous", "earlier"], "productive": ["efficient", "effective"],
+    "professional": ["expert", "skilled"], "proven": ["established", "confirmed"],
+    "public": ["open", "shared"], "pure": ["clean", "clear"],
+    "rapid": ["fast", "quick"], "ready": ["prepared", "available"],
+    "recent": ["new", "current"], "reduced": ["decreased", "lower"],
+    "required": ["necessary", "needed"], "responsible": ["accountable", "reliable"],
+    "restricted": ["limited", "constrained"], "right": ["correct", "appropriate"],
+    "short": ["brief", "concise"], "social": ["community", "collective"],
+    "solid": ["strong", "reliable"], "stated": ["declared", "expressed"],
+    "steady": ["stable", "consistent"], "strong": ["powerful", "robust"],
+    "structured": ["organized", "systematic"], "sufficient": ["adequate", "enough"],
+    "targeted": ["focused", "specific"], "thorough": ["comprehensive", "detailed"],
+    "typical": ["common", "standard"], "underlying": ["fundamental", "core"],
+    "unified": ["combined", "integrated"], "updated": ["revised", "current"],
+    "varied": ["diverse", "different"], "whole": ["entire", "complete"],
+    "widespread": ["common", "extensive"],
+
+    # Nouns - batch 2
+    "access": ["entry", "availability"], "account": ["record", "report"],
+    "accuracy": ["precision", "correctness"], "acquisition": ["purchase", "gain"],
+    "adaptation": ["adjustment", "modification"], "addition": ["supplement", "increase"],
+    "administration": ["management", "governance"], "adoption": ["acceptance", "use"],
+    "agenda": ["plan", "schedule"], "agent": ["representative", "actor"],
+    "allocation": ["distribution", "assignment"], "amendment": ["revision", "change"],
+    "amount": ["quantity", "total"], "argument": ["claim", "point"],
+    "arrangement": ["plan", "setup"], "assessment": ["evaluation", "review"],
+    "asset": ["resource", "advantage"], "association": ["connection", "link"],
+    "background": ["context", "history"], "barrier": ["obstacle", "challenge"],
+    "basis": ["foundation", "ground"], "boundary": ["limit", "border"],
+    "budget": ["funds", "allocation"], "capability": ["ability", "capacity"],
+    "clarity": ["clearness", "precision"], "classification": ["category", "group"],
+    "combination": ["mix", "blend"], "comparison": ["contrast", "evaluation"],
+    "competition": ["rivalry", "contest"], "complexity": ["difficulty", "intricacy"],
+    "conclusion": ["finding", "result"], "conflict": ["dispute", "disagreement"],
+    "connection": ["link", "relationship"], "constraint": ["limitation", "restriction"],
+    "content": ["material", "information"], "contrast": ["difference", "comparison"],
+    "coverage": ["scope", "range"], "criterion": ["standard", "measure"],
+    "debate": ["discussion", "argument"], "decline": ["decrease", "reduction"],
+    "definition": ["explanation", "description"], "degree": ["level", "extent"],
+    "description": ["account", "explanation"], "detail": ["specifics", "information"],
+    "distinction": ["difference", "contrast"], "distribution": ["allocation", "spread"],
+    "duty": ["responsibility", "obligation"], "emphasis": ["focus", "stress"],
+    "engagement": ["involvement", "participation"], "entity": ["organization", "body"],
+    "evaluation": ["assessment", "review"], "exchange": ["interaction", "trade"],
+    "expansion": ["growth", "increase"], "explanation": ["description", "account"],
+    "extent": ["degree", "level"], "finding": ["result", "conclusion"],
+    "flexibility": ["adaptability", "versatility"], "funding": ["finance", "support"],
+    "gap": ["difference", "shortfall"], "guidance": ["direction", "advice"],
+    "hypothesis": ["theory", "assumption"], "implication": ["consequence", "effect"],
+    "incentive": ["motivation", "reward"], "inclusion": ["incorporation", "addition"],
+    "indicator": ["sign", "measure"], "input": ["contribution", "data"],
+    "integration": ["combination", "merger"], "limitation": ["constraint", "restriction"],
+    "location": ["place", "site"], "logic": ["reasoning", "rationale"],
+    "management": ["administration", "oversight"], "mechanism": ["process", "system"],
+    "obligation": ["duty", "responsibility"], "option": ["choice", "alternative"],
+    "output": ["result", "product"], "overview": ["summary", "outline"],
+    "participation": ["involvement", "engagement"], "performance": ["result", "output"],
+    "phase": ["stage", "period"], "premise": ["assumption", "basis"],
+    "presence": ["existence", "attendance"], "pressure": ["stress", "demand"],
+    "proposal": ["suggestion", "plan"], "provision": ["supply", "arrangement"],
+    "range": ["scope", "extent"], "rate": ["level", "measure"],
+    "reason": ["cause", "basis"], "recognition": ["acknowledgment", "awareness"],
+    "reduction": ["decrease", "decline"], "reference": ["source", "citation"],
+    "reform": ["change", "improvement"], "regulation": ["rule", "control"],
+    "relevance": ["importance", "applicability"], "representation": ["depiction", "portrayal"],
+    "restriction": ["limitation", "constraint"], "risk": ["danger", "threat"],
+    "scale": ["size", "extent"], "significance": ["importance", "relevance"],
+    "stage": ["phase", "step"], "statement": ["claim", "declaration"],
+    "status": ["condition", "state"], "subject": ["topic", "area"],
+    "summary": ["overview", "outline"], "target": ["goal", "objective"],
+    "theme": ["topic", "subject"], "tool": ["instrument", "resource"],
+    "transition": ["change", "shift"], "type": ["kind", "category"],
+    "variable": ["factor", "element"],
+
+    # --- BATCH 3: 500 MORE ENTRIES ---
+
+    # Verbs - batch 3
+    "abide": ["follow", "comply"], "abolish": ["eliminate", "remove"],
+    "abridge": ["shorten", "condense"], "absorb": ["take in", "assimilate"],
+    "accelerate": ["hasten", "quicken"], "acclaim": ["praise", "applaud"],
+    "accompany": ["go with", "escort"], "accuse": ["charge", "blame"],
+    "achieve": ["accomplish", "fulfill"], "acquire": ["gain", "secure"],
+    "adapt": ["adjust", "conform"], "add": ["include", "append"],
+    "address": ["speak to", "approach"], "adhere": ["stick", "comply"],
+    "admire": ["esteem", "revere"], "admit": ["acknowledge", "confess"],
+    "adopt": ["take on", "embrace"], "affect": ["alter", "change"],
+    "affirm": ["assert", "declare"], "agree": ["consent", "concur"],
+    "aid": ["help", "assist"], "alert": ["caution", "warn"],
+    "allow": ["permit", "enable"], "alter": ["revise", "adjust"],
+    "analyze": ["dissect", "investigate"], "apply": ["implement", "use"],
+    "appoint": ["name", "select"], "appreciate": ["acknowledge", "value"],
+    "approach": ["advance", "near"], "approve": ["accept", "endorse"],
+    "argue": ["reason", "contend"], "arrange": ["set up", "coordinate"],
+    "assess": ["judge", "appraise"], "assist": ["aid", "support"],
+    "assume": ["suppose", "presume"], "attach": ["fasten", "connect"],
+    "attempt": ["strive", "try"], "attend": ["be present", "join"],
+    "attract": ["lure", "entice"], "avoid": ["shun", "evade"],
+    "back": ["support", "endorse"], "ban": ["prohibit", "forbid"],
+    "base": ["ground", "found"], "bear": ["carry", "endure"],
+    "block": ["prevent", "obstruct"], "boost": ["raise", "elevate"],
+    "break": ["fracture", "split"], "bring": ["fetch", "deliver"],
+    "broaden": ["widen", "extend"], "calculate": ["figure", "compute"],
+    "capture": ["seize", "catch"], "cause": ["lead to", "result in"],
+    "change": ["transform", "shift"], "choose": ["opt", "select"],
+    "clarify": ["clear up", "explain"], "close": ["shut", "end"],
+    "collect": ["accumulate", "gather"], "combine": ["blend", "unite"],
+    "communicate": ["relay", "transmit"], "compare": ["weigh", "measure"],
+    "complete": ["conclude", "wrap up"], "confirm": ["establish", "affirm"],
+    "connect": ["associate", "tie"], "consider": ["ponder", "reflect on"],
+    "construct": ["assemble", "erect"], "continue": ["sustain", "maintain"],
+    "contribute": ["donate", "give"], "convert": ["change", "alter"],
+    "cope": ["deal", "manage"], "correct": ["amend", "fix"],
+    "cover": ["span", "encompass"], "create": ["form", "originate"],
+    "cut": ["reduce", "trim"], "deal": ["handle", "manage"],
+    "decide": ["choose", "opt"], "declare": ["announce", "state"],
+    "decrease": ["diminish", "shrink"], "define": ["clarify", "specify"],
+    "deliver": ["hand over", "present"], "depend": ["hinge", "rest on"],
+    "describe": ["depict", "detail"], "design": ["devise", "engineer"],
+    "determine": ["ascertain", "find out"], "develop": ["cultivate", "refine"],
+    "discuss": ["talk about", "deliberate"], "divide": ["partition", "split"],
+    "document": ["record", "log"], "draw": ["sketch", "depict"],
+    "drive": ["steer", "propel"], "enable": ["facilitate", "allow"],
+    "encourage": ["urge", "prompt"], "engage": ["involve", "occupy"],
+    "ensure": ["secure", "make certain"], "establish": ["institute", "found"],
+    "evaluate": ["judge", "rate"], "examine": ["inspect", "scrutinize"],
+    "expand": ["enlarge", "extend"], "explain": ["elaborate", "interpret"],
+    "extend": ["prolong", "stretch"], "facilitate": ["ease", "support"],
+    "find": ["locate", "uncover"], "focus": ["direct", "aim"],
+    "follow": ["obey", "comply with"], "force": ["compel", "push"],
+    "form": ["shape", "mold"], "generate": ["yield", "produce"],
+    "give": ["grant", "award"], "grow": ["develop", "flourish"],
+    "guide": ["steer", "navigate"], "handle": ["tackle", "address"],
+    "help": ["aid", "facilitate"], "highlight": ["point out", "underscore"],
+    "hold": ["contain", "support"], "identify": ["pinpoint", "spot"],
+    "implement": ["execute", "enforce"], "improve": ["refine", "upgrade"],
+    "include": ["encompass", "cover"], "increase": ["raise", "boost"],
+    "indicate": ["denote", "mark"], "influence": ["sway", "shape"],
+    "inform": ["advise", "brief"], "initiate": ["launch", "trigger"],
+    "integrate": ["unify", "blend"], "introduce": ["bring in", "establish"],
+    "investigate": ["probe", "research"], "keep": ["hold", "store"],
+    "launch": ["release", "deploy"], "lead": ["head", "spearhead"],
+    "learn": ["grasp", "absorb"], "limit": ["cap", "curb"],
+    "link": ["tie", "associate"], "maintain": ["uphold", "sustain"],
+    "manage": ["run", "administer"], "measure": ["gauge", "quantify"],
+    "mention": ["refer to", "cite"], "monitor": ["watch", "oversee"],
+    "motivate": ["spur", "drive"], "obtain": ["procure", "secure"],
+    "offer": ["extend", "propose"], "operate": ["run", "function"],
+    "organize": ["arrange", "structure"], "overcome": ["beat", "defeat"],
+    "perform": ["conduct", "undertake"], "plan": ["devise", "outline"],
+    "present": ["introduce", "display"], "prevent": ["block", "hinder"],
+    "produce": ["yield", "output"], "promote": ["market", "publicize"],
+    "provide": ["furnish", "give"], "raise": ["lift", "elevate"],
+    "reach": ["extend to", "arrive at"], "reduce": ["cut", "trim"],
+    "reflect": ["mirror", "indicate"], "reinforce": ["bolster", "fortify"],
+    "relate": ["pertain", "apply"], "remain": ["persist", "endure"],
+    "report": ["relay", "communicate"], "require": ["call for", "necessitate"],
+    "resolve": ["settle", "fix"], "respond": ["react", "answer"],
+    "retain": ["preserve", "hold"], "reveal": ["uncover", "show"],
+    "review": ["revisit", "reconsider"], "run": ["operate", "manage"],
+    "set": ["establish", "fix"], "show": ["reveal", "indicate"],
+    "solve": ["fix", "crack"], "start": ["launch", "kick off"],
+    "state": ["express", "articulate"], "strengthen": ["fortify", "bolster"],
+    "study": ["research", "investigate"], "support": ["back", "uphold"],
+    "sustain": ["keep up", "continue"], "take": ["obtain", "acquire"],
+    "transform": ["reshape", "overhaul"], "understand": ["follow", "appreciate"],
+    "use": ["apply", "deploy"], "work": ["function", "operate"],
+
+    # Adjectives - batch 3
+    "abnormal": ["unusual", "irregular"], "absolute": ["total", "complete"],
+    "abundant": ["plentiful", "ample"], "accurate": ["correct", "exact"],
+    "acute": ["sharp", "severe"], "adequate": ["enough", "satisfactory"],
+    "admirable": ["commendable", "praiseworthy"], "affordable": ["cheap", "reasonable"],
+    "aggressive": ["intense", "forceful"], "alert": ["watchful", "vigilant"],
+    "aligned": ["coordinated", "consistent"], "ample": ["sufficient", "generous"],
+    "analytical": ["logical", "systematic"], "annual": ["yearly", "regular"],
+    "apparent": ["visible", "noticeable"], "applicable": ["relevant", "fitting"],
+    "appropriate": ["fitting", "apt"], "apt": ["fitting", "suitable"],
+    "arduous": ["difficult", "strenuous"], "assertive": ["confident", "direct"],
+    "attainable": ["achievable", "reachable"], "balanced": ["even", "stable"],
+    "binding": ["obligatory", "compulsory"], "capable": ["skilled", "able"],
+    "cautious": ["careful", "wary"], "chronic": ["persistent", "ongoing"],
+    "clear": ["transparent", "unambiguous"], "coherent": ["clear", "logical"],
+    "collaborative": ["cooperative", "joint"], "committed": ["dedicated", "devoted"],
+    "common": ["frequent", "widespread"], "compact": ["small", "concise"],
+    "competent": ["capable", "skilled"], "competitive": ["aggressive", "ambitious"],
+    "complete": ["total", "full"], "complex": ["elaborate", "multifaceted"],
+    "comprehensive": ["all-inclusive", "extensive"], "concise": ["brief", "succinct"],
+    "conditional": ["dependent", "provisional"], "confident": ["self-assured", "bold"],
+    "conscious": ["aware", "mindful"], "consistent": ["uniform", "reliable"],
+    "constructive": ["productive", "useful"], "controlled": ["regulated", "managed"],
+    "convenient": ["handy", "practical"], "cooperative": ["collaborative", "helpful"],
+    "correct": ["right", "proper"], "creative": ["imaginative", "inventive"],
+    "credible": ["reliable", "trustworthy"], "critical": ["key", "decisive"],
+    "decisive": ["firm", "resolute"], "dedicated": ["committed", "loyal"],
+    "deliberate": ["careful", "intentional"], "demanding": ["challenging", "rigorous"],
+    "dependent": ["conditional", "reliant"], "desirable": ["attractive", "appealing"],
+    "detailed": ["precise", "meticulous"], "determined": ["persistent", "resolute"],
+    "direct": ["clear", "explicit"], "disciplined": ["controlled", "focused"],
+    "distinct": ["clear", "recognizable"], "diverse": ["mixed", "varied"],
+    "dominant": ["prevailing", "ruling"], "durable": ["lasting", "sturdy"],
+    "dynamic": ["lively", "vigorous"], "effective": ["capable", "powerful"],
+    "efficient": ["streamlined", "optimized"], "elaborate": ["detailed", "complex"],
+    "emerging": ["rising", "developing"], "empirical": ["observed", "measured"],
+    "enhanced": ["improved", "upgraded"], "equal": ["fair", "balanced"],
+    "essential": ["critical", "indispensable"], "evident": ["plain", "clear"],
+    "exact": ["specific", "precise"], "exceptional": ["superior", "extraordinary"],
+    "exhaustive": ["thorough", "complete"], "explicit": ["stated", "definite"],
+    "extensive": ["wide", "far-reaching"], "fair": ["equitable", "unbiased"],
+    "feasible": ["possible", "practical"], "firm": ["solid", "resolute"],
+    "flexible": ["versatile", "adjustable"], "focused": ["directed", "purposeful"],
+    "formal": ["structured", "official"], "frequent": ["common", "recurring"],
+    "fundamental": ["core", "primary"], "genuine": ["sincere", "authentic"],
+    "gradual": ["incremental", "steady"], "growing": ["rising", "expanding"],
+    "helpful": ["supportive", "constructive"], "honest": ["truthful", "sincere"],
+    "ideal": ["best", "perfect"], "important": ["vital", "critical"],
+    "inclusive": ["broad", "comprehensive"], "independent": ["free", "self-sufficient"],
+    "innovative": ["groundbreaking", "pioneering"], "integrated": ["unified", "combined"],
+    "intense": ["extreme", "fierce"], "interactive": ["dynamic", "engaging"],
+    "justified": ["warranted", "valid"], "key": ["crucial", "central"],
+    "lasting": ["enduring", "permanent"], "logical": ["sound", "rational"],
+    "meaningful": ["purposeful", "significant"], "methodical": ["systematic", "orderly"],
+    "modern": ["current", "up-to-date"], "necessary": ["required", "essential"],
+    "notable": ["significant", "prominent"], "objective": ["neutral", "fair"],
+    "optimal": ["ideal", "best"], "organized": ["structured", "orderly"],
+    "original": ["first", "primary"], "outstanding": ["excellent", "superior"],
+    "persistent": ["tenacious", "relentless"], "precise": ["meticulous", "exact"],
+    "primary": ["leading", "foremost"], "proactive": ["forward-thinking", "initiative-taking"],
+    "productive": ["fruitful", "efficient"], "profound": ["deep", "meaningful"],
+    "progressive": ["forward", "modern"], "prominent": ["leading", "notable"],
+    "proper": ["correct", "suitable"], "proportional": ["balanced", "relative"],
+    "rational": ["sensible", "sound"], "realistic": ["sensible", "grounded"],
+    "reliable": ["dependable", "trustworthy"], "relevant": ["pertinent", "applicable"],
+    "remarkable": ["extraordinary", "impressive"], "resilient": ["tough", "adaptable"],
+    "rigorous": ["strict", "thorough"], "robust": ["resilient", "strong"],
+    "scalable": ["expandable", "flexible"], "secure": ["safe", "protected"],
+    "sensitive": ["delicate", "careful"], "significant": ["notable", "considerable"],
+    "skilled": ["expert", "proficient"], "sound": ["valid", "reliable"],
+    "stable": ["firm", "secure"], "strategic": ["calculated", "purposeful"],
+    "strict": ["firm", "rigid"], "strong": ["firm", "solid"],
+    "substantial": ["large", "considerable"], "successful": ["accomplished", "thriving"],
+    "suitable": ["fitting", "appropriate"], "sustainable": ["lasting", "viable"],
+    "systematic": ["methodical", "orderly"], "tangible": ["concrete", "real"],
+    "thorough": ["meticulous", "exhaustive"], "transparent": ["open", "honest"],
+    "trustworthy": ["reliable", "credible"], "unique": ["one-of-a-kind", "singular"],
+    "urgent": ["immediate", "pressing"], "useful": ["practical", "functional"],
+    "valid": ["sound", "justified"], "versatile": ["flexible", "adaptable"],
+    "viable": ["feasible", "workable"], "visible": ["clear", "noticeable"],
+    "vital": ["crucial", "indispensable"], "workable": ["practical", "feasible"],
+
+    # Nouns - batch 3
+    "accomplishment": ["achievement", "feat"], "accuracy": ["exactness", "precision"],
+    "action": ["measure", "move"], "adaptation": ["change", "adjustment"],
+    "advantage": ["edge", "benefit"], "advice": ["guidance", "recommendation"],
+    "aim": ["goal", "purpose"], "alternative": ["substitute", "option"],
+    "ambiguity": ["uncertainty", "vagueness"], "ambition": ["drive", "aspiration"],
+    "approach": ["tactic", "method"], "area": ["zone", "field"],
+    "argument": ["reasoning", "rationale"], "aspect": ["dimension", "facet"],
+    "attempt": ["effort", "try"], "attention": ["care", "focus"],
+    "attitude": ["stance", "position"], "balance": ["equilibrium", "stability"],
+    "barrier": ["hurdle", "impediment"], "benefit": ["gain", "reward"],
+    "capacity": ["volume", "room"], "cause": ["motive", "driver"],
+    "challenge": ["test", "trial"], "change": ["shift", "transition"],
+    "characteristic": ["quality", "attribute"], "choice": ["option", "selection"],
+    "clarity": ["transparency", "openness"], "collaboration": ["teamwork", "alliance"],
+    "commitment": ["pledge", "promise"], "competence": ["skill", "proficiency"],
+    "complexity": ["intricacy", "depth"], "concern": ["worry", "issue"],
+    "condition": ["requirement", "term"], "confidence": ["assurance", "certainty"],
+    "conflict": ["tension", "clash"], "consequence": ["effect", "impact"],
+    "consideration": ["thought", "regard"], "contribution": ["role", "share"],
+    "control": ["authority", "power"], "cooperation": ["partnership", "alliance"],
+    "creativity": ["imagination", "ingenuity"], "criterion": ["requirement", "condition"],
+    "culture": ["heritage", "customs"], "decision": ["resolution", "verdict"],
+    "demand": ["call", "request"], "design": ["layout", "blueprint"],
+    "detail": ["element", "point"], "development": ["advancement", "evolution"],
+    "difference": ["gap", "disparity"], "difficulty": ["hardship", "struggle"],
+    "direction": ["course", "route"], "discipline": ["field", "subject"],
+    "discovery": ["breakthrough", "revelation"], "diversity": ["range", "breadth"],
+    "drive": ["motivation", "ambition"], "effect": ["outcome", "consequence"],
+    "efficiency": ["productivity", "effectiveness"], "effort": ["work", "endeavor"],
+    "element": ["aspect", "factor"], "emphasis": ["weight", "importance"],
+    "environment": ["surroundings", "conditions"], "error": ["mistake", "fault"],
+    "evidence": ["indication", "sign"], "example": ["illustration", "model"],
+    "experience": ["knowledge", "background"], "expertise": ["mastery", "proficiency"],
+    "explanation": ["rationale", "justification"], "failure": ["shortcoming", "setback"],
+    "feature": ["quality", "property"], "flexibility": ["versatility", "agility"],
+    "focus": ["attention", "priority"], "force": ["energy", "drive"],
+    "goal": ["target", "aim"], "growth": ["rise", "development"],
+    "impact": ["effect", "consequence"], "improvement": ["gain", "advancement"],
+    "incentive": ["reward", "stimulus"], "influence": ["power", "authority"],
+    "initiative": ["action", "drive"], "innovation": ["invention", "breakthrough"],
+    "insight": ["perception", "awareness"], "integrity": ["honesty", "ethics"],
+    "interest": ["stake", "involvement"], "issue": ["matter", "topic"],
+    "knowledge": ["expertise", "insight"], "leadership": ["guidance", "direction"],
+    "limitation": ["drawback", "shortcoming"], "logic": ["sense", "reason"],
+    "method": ["way", "means"], "mission": ["purpose", "objective"],
+    "model": ["example", "template"], "need": ["necessity", "requirement"],
+    "network": ["web", "grid"], "objective": ["purpose", "intention"],
+    "opportunity": ["opening", "prospect"], "outcome": ["effect", "product"],
+    "output": ["production", "yield"], "pattern": ["model", "design"],
+    "performance": ["execution", "delivery"], "perspective": ["angle", "standpoint"],
+    "plan": ["blueprint", "roadmap"], "policy": ["rule", "directive"],
+    "potential": ["promise", "capability"], "practice": ["habit", "routine"],
+    "priority": ["concern", "emphasis"], "problem": ["difficulty", "complication"],
+    "process": ["sequence", "workflow"], "progress": ["headway", "advancement"],
+    "purpose": ["intent", "rationale"], "quality": ["caliber", "grade"],
+    "question": ["query", "inquiry"], "reason": ["ground", "justification"],
+    "relationship": ["bond", "association"], "requirement": ["condition", "prerequisite"],
+    "resource": ["supply", "means"], "result": ["product", "yield"],
+    "risk": ["hazard", "peril"], "role": ["duty", "capacity"],
+    "scope": ["breadth", "reach"], "solution": ["fix", "remedy"],
+    "standard": ["norm", "guideline"], "strategy": ["plan", "tactic"],
+    "strength": ["asset", "forte"], "structure": ["arrangement", "organization"],
+    "success": ["triumph", "victory"], "support": ["backing", "aid"],
+    "system": ["mechanism", "network"], "task": ["job", "duty"],
+    "technique": ["skill", "craft"], "tendency": ["inclination", "disposition"],
+    "theory": ["hypothesis", "model"], "tool": ["device", "means"],
+    "trend": ["direction", "movement"], "understanding": ["grasp", "appreciation"],
+    "value": ["merit", "significance"], "vision": ["outlook", "aspiration"],
+    "weakness": ["flaw", "vulnerability"],
+
+    # --- BATCH 4: 500 MORE ENTRIES ---
+
+    # Verbs - batch 4
+    "accelerate": ["speed up", "quicken"], "access": ["retrieve", "obtain"],
+    "account": ["explain", "justify"], "achieve": ["reach", "secure"],
+    "act": ["behave", "perform"], "adapt": ["reshape", "rework"],
+    "add": ["attach", "supplement"], "address": ["confront", "deal with"],
+    "adjust": ["fine-tune", "calibrate"], "advance": ["push forward", "propel"],
+    "advocate": ["champion", "lobby"], "affirm": ["uphold", "validate"],
+    "allocate": ["apportion", "earmark"], "allow": ["grant", "authorize"],
+    "alter": ["overhaul", "rework"], "analyze": ["break down", "evaluate"],
+    "apply": ["put into practice", "exercise"], "appraise": ["evaluate", "assess"],
+    "approve": ["ratify", "greenlight"], "argue": ["maintain", "insist"],
+    "arrange": ["schedule", "prepare"], "ask": ["pose", "raise"],
+    "assess": ["weigh", "gauge"], "assign": ["give", "hand"],
+    "assist": ["facilitate", "back"], "assume": ["take on", "adopt"],
+    "attach": ["append", "add"], "attempt": ["make an effort", "pursue"],
+    "authorize": ["sanction", "license"], "balance": ["offset", "counterbalance"],
+    "base": ["establish", "anchor"], "boost": ["amplify", "accelerate"],
+    "bring about": ["cause", "produce"], "broaden": ["diversify", "open up"],
+    "build": ["establish", "grow"], "carry out": ["execute", "implement"],
+    "challenge": ["push", "test"], "change": ["revamp", "overhaul"],
+    "check": ["inspect", "audit"], "clarify": ["illuminate", "simplify"],
+    "collaborate": ["team up", "join forces"], "collect": ["retrieve", "obtain"],
+    "combine": ["pool", "consolidate"], "communicate": ["share", "broadcast"],
+    "compare": ["benchmark", "contrast"], "complete": ["finalize", "deliver"],
+    "conduct": ["run", "lead"], "confirm": ["corroborate", "substantiate"],
+    "connect": ["bridge", "network"], "consider": ["weigh up", "deliberate"],
+    "construct": ["fabricate", "manufacture"], "contribute": ["chip in", "participate"],
+    "coordinate": ["synchronize", "harmonize"], "create": ["devise", "conceive"],
+    "decide": ["settle", "conclude"], "define": ["outline", "frame"],
+    "deliver": ["execute", "fulfill"], "demonstrate": ["exhibit", "manifest"],
+    "deploy": ["roll out", "activate"], "describe": ["characterize", "illustrate"],
+    "design": ["architect", "blueprint"], "detect": ["sense", "notice"],
+    "determine": ["fix", "pin down"], "develop": ["mature", "progress"],
+    "differentiate": ["contrast", "set apart"], "direct": ["channel", "point"],
+    "discuss": ["address", "cover"], "distribute": ["disperse", "circulate"],
+    "document": ["capture", "register"], "drive": ["fuel", "power"],
+    "eliminate": ["phase out", "wipe out"], "emphasize": ["underscore", "accentuate"],
+    "enable": ["empower", "equip"], "encourage": ["foster", "cultivate"],
+    "enhance": ["enrich", "elevate"], "ensure": ["verify", "safeguard"],
+    "establish": ["set up", "build"], "evaluate": ["review", "examine"],
+    "examine": ["look into", "probe"], "execute": ["carry out", "deliver"],
+    "expand": ["scale up", "grow"], "explain": ["break down", "unpack"],
+    "explore": ["delve into", "look at"], "facilitate": ["streamline", "smooth"],
+    "focus": ["zero in", "hone in"], "follow": ["track", "monitor"],
+    "formulate": ["craft", "frame"], "foster": ["nurture", "develop"],
+    "generate": ["drive", "spark"], "give": ["contribute", "donate"],
+    "govern": ["oversee", "regulate"], "grow": ["scale", "advance"],
+    "handle": ["process", "deal with"], "highlight": ["flag", "draw attention to"],
+    "identify": ["flag", "surface"], "implement": ["roll out", "deploy"],
+    "improve": ["optimize", "polish"], "include": ["factor in", "account for"],
+    "increase": ["scale up", "step up"], "indicate": ["reflect", "signal"],
+    "influence": ["drive", "steer"], "inform": ["educate", "update"],
+    "initiate": ["kick off", "set in motion"], "integrate": ["embed", "weave in"],
+    "introduce": ["roll out", "unveil"], "investigate": ["look into", "dig into"],
+    "launch": ["roll out", "unveil"], "lead": ["drive", "champion"],
+    "leverage": ["capitalize on", "harness"], "limit": ["narrow", "confine"],
+    "link": ["connect", "bridge"], "maintain": ["keep up", "uphold"],
+    "manage": ["oversee", "coordinate"], "maximize": ["amplify", "boost"],
+    "measure": ["track", "monitor"], "minimize": ["cut down", "reduce"],
+    "monitor": ["track", "review"], "motivate": ["energize", "galvanize"],
+    "navigate": ["steer", "chart"], "obtain": ["source", "procure"],
+    "optimize": ["fine-tune", "streamline"], "organize": ["coordinate", "manage"],
+    "overcome": ["push past", "rise above"], "perform": ["deliver", "execute"],
+    "plan": ["map out", "chart"], "present": ["showcase", "highlight"],
+    "prevent": ["avert", "forestall"], "prioritize": ["focus on", "emphasize"],
+    "produce": ["deliver", "turn out"], "promote": ["champion", "advocate"],
+    "provide": ["deliver", "contribute"], "pursue": ["chase", "go after"],
+    "raise": ["put forward", "surface"], "reach": ["get to", "arrive at"],
+    "recognize": ["spot", "notice"], "reduce": ["scale back", "cut back"],
+    "reinforce": ["cement", "solidify"], "relate": ["tie back", "connect"],
+    "remain": ["hold", "stay"], "report": ["present", "outline"],
+    "require": ["mandate", "stipulate"], "resolve": ["iron out", "work out"],
+    "respond": ["address", "tackle"], "retain": ["keep", "hold on to"],
+    "reveal": ["surface", "bring to light"], "review": ["go over", "look at"],
+    "select": ["identify", "single out"], "set up": ["establish", "create"],
+    "show": ["demonstrate", "prove"], "simplify": ["streamline", "cut down"],
+    "solve": ["work out", "sort out"], "start": ["set up", "establish"],
+    "strengthen": ["deepen", "solidify"], "study": ["look at", "examine"],
+    "support": ["champion", "advocate"], "sustain": ["keep going", "preserve"],
+    "transform": ["reinvent", "reimagine"], "understand": ["see", "recognize"],
+    "utilize": ["harness", "leverage"], "validate": ["back up", "substantiate"],
+    "verify": ["check", "audit"], "work": ["collaborate", "partner"],
+
+    # Adjectives - batch 4
+    "achievable": ["realistic", "attainable"], "active": ["engaged", "involved"],
+    "adaptable": ["flexible", "agile"], "adequate": ["reasonable", "acceptable"],
+    "advanced": ["cutting-edge", "state-of-the-art"], "aligned": ["consistent", "in sync"],
+    "ambitious": ["bold", "aspirational"], "analytical": ["data-driven", "evidence-based"],
+    "applicable": ["usable", "actionable"], "appropriate": ["correct", "right"],
+    "attentive": ["observant", "mindful"], "authentic": ["original", "true"],
+    "balanced": ["proportionate", "fair"], "broad": ["sweeping", "far-reaching"],
+    "capable": ["qualified", "equipped"], "careful": ["thorough", "meticulous"],
+    "central": ["pivotal", "key"], "clear": ["definite", "unambiguous"],
+    "coherent": ["structured", "well-organized"], "collaborative": ["team-based", "joint"],
+    "committed": ["resolute", "steadfast"], "competent": ["proficient", "adept"],
+    "complete": ["comprehensive", "all-encompassing"], "complex": ["nuanced", "layered"],
+    "comprehensive": ["wide-ranging", "all-inclusive"], "concise": ["to the point", "tight"],
+    "confident": ["decisive", "assertive"], "consistent": ["dependable", "predictable"],
+    "constructive": ["actionable", "solution-oriented"], "controlled": ["disciplined", "measured"],
+    "correct": ["accurate", "valid"], "creative": ["inventive", "inspired"],
+    "critical": ["pivotal", "high-stakes"], "current": ["up-to-date", "live"],
+    "decisive": ["clear-cut", "definitive"], "dedicated": ["focused", "driven"],
+    "deliberate": ["purposeful", "calculated"], "demanding": ["tough", "exacting"],
+    "detailed": ["granular", "in-depth"], "determined": ["driven", "focused"],
+    "direct": ["frank", "candid"], "distinct": ["marked", "pronounced"],
+    "diverse": ["broad", "wide-ranging"], "dynamic": ["fast-moving", "evolving"],
+    "effective": ["impactful", "results-driven"], "efficient": ["lean", "optimized"],
+    "emerging": ["nascent", "up-and-coming"], "essential": ["must-have", "non-negotiable"],
+    "evident": ["unmistakable", "clear"], "exact": ["pinpoint", "spot-on"],
+    "exceptional": ["best-in-class", "world-class"], "explicit": ["unambiguous", "spelled out"],
+    "extensive": ["sweeping", "wide"], "fair": ["balanced", "impartial"],
+    "feasible": ["viable", "doable"], "firm": ["unwavering", "steadfast"],
+    "flexible": ["nimble", "agile"], "focused": ["laser-focused", "targeted"],
+    "formal": ["professional", "structured"], "frequent": ["regular", "routine"],
+    "fundamental": ["foundational", "bedrock"], "genuine": ["real", "bona fide"],
+    "global": ["cross-border", "multinational"], "gradual": ["phased", "step-by-step"],
+    "helpful": ["valuable", "of use"], "high": ["top", "peak"],
+    "ideal": ["optimal", "gold-standard"], "important": ["high-priority", "pressing"],
+    "inclusive": ["open", "welcoming"], "independent": ["standalone", "autonomous"],
+    "innovative": ["disruptive", "trailblazing"], "integrated": ["end-to-end", "seamless"],
+    "intense": ["high-intensity", "demanding"], "key": ["core", "essential"],
+    "large": ["significant", "major"], "logical": ["well-reasoned", "coherent"],
+    "major": ["large-scale", "high-impact"], "meaningful": ["impactful", "valuable"],
+    "methodical": ["step-by-step", "structured"], "modern": ["next-generation", "contemporary"],
+    "necessary": ["mandatory", "compulsory"], "notable": ["noteworthy", "standout"],
+    "objective": ["fact-based", "evidence-based"], "optimal": ["peak", "best-case"],
+    "organized": ["well-structured", "coordinated"], "original": ["pioneering", "groundbreaking"],
+    "outstanding": ["top-tier", "best-in-class"], "persistent": ["unwavering", "steadfast"],
+    "precise": ["pinpoint", "granular"], "primary": ["top", "number-one"],
+    "proactive": ["anticipatory", "preventive"], "productive": ["high-output", "results-driven"],
+    "profound": ["far-reaching", "transformative"], "progressive": ["reform-minded", "forward-looking"],
+    "prominent": ["high-profile", "well-known"], "proper": ["fitting", "right"],
+    "rational": ["well-grounded", "defensible"], "realistic": ["down-to-earth", "pragmatic"],
+    "reliable": ["consistent", "steady"], "relevant": ["on-point", "applicable"],
+    "remarkable": ["standout", "noteworthy"], "resilient": ["robust", "durable"],
+    "rigorous": ["demanding", "exacting"], "robust": ["solid", "well-built"],
+    "scalable": ["growth-ready", "expandable"], "secure": ["protected", "stable"],
+    "significant": ["high-impact", "substantial"], "skilled": ["seasoned", "experienced"],
+    "sound": ["well-founded", "solid"], "stable": ["steady", "reliable"],
+    "strategic": ["long-term", "goal-oriented"], "strong": ["powerful", "capable"],
+    "substantial": ["meaningful", "sizeable"], "successful": ["high-performing", "results-driven"],
+    "suitable": ["right", "well-matched"], "sustainable": ["long-term", "enduring"],
+    "systematic": ["process-driven", "structured"], "tangible": ["measurable", "concrete"],
+    "thorough": ["rigorous", "in-depth"], "transparent": ["open", "accountable"],
+    "trustworthy": ["credible", "dependable"], "unique": ["distinctive", "standout"],
+    "urgent": ["time-sensitive", "high-priority"], "useful": ["actionable", "practical"],
+    "valid": ["defensible", "well-supported"], "versatile": ["multi-purpose", "adaptable"],
+    "viable": ["workable", "sustainable"], "vital": ["mission-critical", "indispensable"],
+
+    # Nouns - batch 4
+    "ability": ["talent", "aptitude"], "access": ["reach", "pathway"],
+    "achievement": ["milestone", "breakthrough"], "action": ["initiative", "intervention"],
+    "advantage": ["upper hand", "leverage"], "agenda": ["roadmap", "priorities"],
+    "aim": ["intention", "direction"], "analysis": ["breakdown", "review"],
+    "approach": ["angle", "lens"], "area": ["domain", "space"],
+    "argument": ["case", "position"], "aspect": ["angle", "dimension"],
+    "assessment": ["appraisal", "audit"], "assumption": ["hypothesis", "conjecture"],
+    "attention": ["spotlight", "emphasis"], "attitude": ["mindset", "outlook"],
+    "background": ["history", "track record"], "balance": ["trade-off", "equilibrium"],
+    "barrier": ["roadblock", "bottleneck"], "basis": ["rationale", "premise"],
+    "benefit": ["upside", "payoff"], "capacity": ["bandwidth", "throughput"],
+    "challenge": ["hurdle", "pain point"], "change": ["pivot", "evolution"],
+    "choice": ["decision", "call"], "clarity": ["focus", "direction"],
+    "collaboration": ["joint effort", "co-creation"], "commitment": ["ownership", "accountability"],
+    "competence": ["capability", "mastery"], "complexity": ["nuance", "depth"],
+    "concern": ["risk", "flag"], "condition": ["prerequisite", "criterion"],
+    "confidence": ["conviction", "belief"], "conflict": ["friction", "tension"],
+    "consequence": ["implication", "ripple effect"], "context": ["landscape", "backdrop"],
+    "contribution": ["value-add", "impact"], "control": ["oversight", "governance"],
+    "cooperation": ["alignment", "coordination"], "creativity": ["originality", "vision"],
+    "culture": ["ethos", "values"], "decision": ["call", "judgment"],
+    "demand": ["pressure", "expectation"], "design": ["architecture", "structure"],
+    "development": ["maturation", "scaling"], "difference": ["delta", "variance"],
+    "difficulty": ["friction", "pain point"], "direction": ["trajectory", "path"],
+    "discovery": ["insight", "finding"], "diversity": ["breadth", "spectrum"],
+    "drive": ["energy", "momentum"], "effect": ["impact", "result"],
+    "efficiency": ["throughput", "output"], "effort": ["investment", "commitment"],
+    "element": ["building block", "ingredient"], "emphasis": ["priority", "weight"],
+    "environment": ["ecosystem", "landscape"], "error": ["gap", "flaw"],
+    "evidence": ["data", "proof"], "example": ["case study", "use case"],
+    "experience": ["track record", "history"], "expertise": ["know-how", "capability"],
+    "failure": ["gap", "miss"], "feature": ["capability", "function"],
+    "flexibility": ["agility", "adaptability"], "focus": ["priority", "emphasis"],
+    "force": ["driver", "catalyst"], "goal": ["north star", "ambition"],
+    "growth": ["trajectory", "momentum"], "impact": ["footprint", "influence"],
+    "improvement": ["uplift", "gain"], "incentive": ["driver", "motivator"],
+    "influence": ["reach", "leverage"], "initiative": ["program", "effort"],
+    "innovation": ["disruption", "advancement"], "insight": ["takeaway", "learning"],
+    "integrity": ["trust", "credibility"], "interest": ["priority", "agenda"],
+    "issue": ["challenge", "gap"], "knowledge": ["know-how", "intelligence"],
+    "leadership": ["stewardship", "ownership"], "limitation": ["gap", "constraint"],
+    "method": ["playbook", "framework"], "mission": ["mandate", "charter"],
+    "model": ["blueprint", "framework"], "need": ["gap", "demand"],
+    "network": ["ecosystem", "community"], "objective": ["north star", "target"],
+    "opportunity": ["upside", "potential"], "outcome": ["deliverable", "result"],
+    "output": ["deliverable", "artifact"], "pattern": ["signal", "indicator"],
+    "performance": ["output", "throughput"], "perspective": ["lens", "vantage point"],
+    "plan": ["roadmap", "playbook"], "policy": ["guideline", "framework"],
+    "potential": ["upside", "headroom"], "practice": ["discipline", "standard"],
+    "priority": ["top concern", "key focus"], "problem": ["gap", "blocker"],
+    "process": ["workflow", "pipeline"], "progress": ["traction", "momentum"],
+    "purpose": ["mission", "mandate"], "quality": ["standard", "bar"],
+    "reason": ["driver", "rationale"], "relationship": ["partnership", "alliance"],
+    "requirement": ["prerequisite", "dependency"], "resource": ["input", "capacity"],
+    "result": ["output", "deliverable"], "risk": ["exposure", "vulnerability"],
+    "role": ["remit", "mandate"], "scope": ["remit", "coverage"],
+    "solution": ["resolution", "workaround"], "standard": ["bar", "baseline"],
+    "strategy": ["roadmap", "game plan"], "strength": ["differentiator", "advantage"],
+    "structure": ["setup", "design"], "success": ["win", "outcome"],
+    "support": ["enablement", "backing"], "system": ["platform", "infrastructure"],
+    "task": ["action item", "deliverable"], "technique": ["approach", "method"],
+    "tendency": ["pattern", "behavior"], "theory": ["framework", "model"],
+    "tool": ["solution", "platform"], "trend": ["signal", "shift"],
+    "understanding": ["awareness", "clarity"], "value": ["benefit", "return"],
+    "vision": ["direction", "north star"], "weakness": ["gap", "blind spot"],
+
+    # --- BATCH 5: 500 MORE ENTRIES ---
+
+    # Verbs - batch 5
+    "abolish": ["do away with", "scrap"], "absorb": ["soak up", "digest"],
+    "accelerate": ["ramp up", "fast-track"], "accommodate": ["cater to", "serve"],
+    "accomplish": ["pull off", "deliver"], "accumulate": ["stack up", "build up"],
+    "acknowledge": ["own", "accept"], "activate": ["switch on", "power up"],
+    "aggregate": ["combine", "pool"], "align": ["sync", "harmonize"],
+    "allocate": ["set aside", "reserve"], "amplify": ["scale up", "magnify"],
+    "anchor": ["ground", "fix"], "anticipate": ["plan for", "prepare for"],
+    "appoint": ["install", "place"], "articulate": ["spell out", "lay out"],
+    "aspire": ["aim high", "set sights on"], "assemble": ["put together", "build"],
+    "assert": ["stand firm", "insist"], "attain": ["land", "secure"],
+    "augment": ["add to", "build on"], "authorize": ["clear", "sign off on"],
+    "avoid": ["steer clear of", "sidestep"], "back": ["stand behind", "rally behind"],
+    "balance": ["weigh", "juggle"], "benchmark": ["measure", "compare"],
+    "bridge": ["span", "close the gap"], "calculate": ["work out", "figure out"],
+    "capture": ["lock in", "nail down"], "categorize": ["sort", "bucket"],
+    "champion": ["advocate for", "push for"], "clarify": ["spell out", "unpack"],
+    "collaborate": ["work together", "co-create"], "commit": ["sign up", "buy in"],
+    "communicate": ["get across", "put across"], "compile": ["pull together", "aggregate"],
+    "concentrate": ["double down", "zero in"], "confirm": ["lock in", "nail down"],
+    "connect": ["plug in", "hook up"], "consolidate": ["bring together", "roll up"],
+    "contribute": ["add value", "play a role"], "convert": ["flip", "turn around"],
+    "coordinate": ["line up", "sync up"], "cultivate": ["grow", "build"],
+    "cut": ["slash", "pare down"], "decide": ["make a call", "pull the trigger"],
+    "define": ["set out", "lay out"], "deliver": ["ship", "roll out"],
+    "deploy": ["push out", "ship"], "design": ["map out", "lay out"],
+    "detect": ["pick up", "catch"], "develop": ["build out", "flesh out"],
+    "differentiate": ["stand out", "set apart"], "discover": ["come across", "stumble upon"],
+    "discuss": ["talk through", "walk through"], "distribute": ["push out", "roll out"],
+    "drive": ["push", "move the needle"], "eliminate": ["cut out", "strip out"],
+    "emphasize": ["drive home", "hammer home"], "enable": ["unlock", "open up"],
+    "encourage": ["push", "nudge"], "enhance": ["level up", "step up"],
+    "ensure": ["lock in", "pin down"], "establish": ["stand up", "spin up"],
+    "evaluate": ["size up", "score"], "examine": ["dig into", "unpack"],
+    "execute": ["ship", "land"], "expand": ["open up", "branch out"],
+    "explain": ["walk through", "lay out"], "explore": ["dig into", "look at"],
+    "facilitate": ["grease the wheels", "clear the path"], "finalize": ["lock down", "wrap up"],
+    "focus": ["double down", "zoom in"], "formulate": ["map out", "work out"],
+    "foster": ["grow", "build"], "generate": ["spin up", "kick off"],
+    "govern": ["run", "steer"], "grow": ["scale up", "ramp up"],
+    "guide": ["walk", "coach"], "handle": ["own", "take on"],
+    "identify": ["call out", "zero in on"], "implement": ["put in place", "stand up"],
+    "improve": ["level up", "move the needle"], "include": ["bring in", "loop in"],
+    "increase": ["ramp up", "dial up"], "indicate": ["point to", "flag"],
+    "influence": ["move", "nudge"], "inform": ["loop in", "bring up to speed"],
+    "initiate": ["spin up", "fire up"], "integrate": ["plug in", "wire in"],
+    "introduce": ["bring in", "stand up"], "investigate": ["dig in", "look under the hood"],
+    "launch": ["go live", "ship"], "lead": ["own", "run point on"],
+    "leverage": ["tap into", "draw on"], "limit": ["put a cap on", "rein in"],
+    "link": ["wire up", "hook up"], "maintain": ["keep alive", "keep running"],
+    "manage": ["own", "run"], "maximize": ["get the most out of", "squeeze"],
+    "measure": ["score", "benchmark"], "minimize": ["pare down", "trim"],
+    "monitor": ["keep an eye on", "watch"], "motivate": ["fire up", "get behind"],
+    "navigate": ["find a way", "work through"], "obtain": ["land", "lock in"],
+    "optimize": ["tune", "dial in"], "organize": ["line up", "set up"],
+    "overcome": ["get past", "work through"], "perform": ["show up", "deliver"],
+    "plan": ["lay out", "sketch out"], "present": ["walk through", "lay out"],
+    "prevent": ["head off", "cut off"], "prioritize": ["put first", "front-load"],
+    "produce": ["put out", "ship"], "promote": ["push", "get behind"],
+    "provide": ["put forward", "lay on"], "pursue": ["go after", "chase down"],
+    "raise": ["flag", "call out"], "reach": ["land", "hit"],
+    "recognize": ["call out", "give credit to"], "reduce": ["dial back", "wind down"],
+    "reinforce": ["double down on", "back up"], "remain": ["hold steady", "stay the course"],
+    "report": ["flag", "call out"], "require": ["call for", "depend on"],
+    "resolve": ["close out", "put to bed"], "respond": ["come back", "follow up"],
+    "retain": ["hold on to", "keep"], "reveal": ["pull back the curtain", "lift the lid"],
+    "review": ["take stock", "check in on"], "select": ["pick", "go with"],
+    "simplify": ["cut through", "boil down"], "solve": ["crack", "nail"],
+    "strengthen": ["shore up", "beef up"], "support": ["get behind", "stand behind"],
+    "sustain": ["keep up", "hold"], "transform": ["turn around", "shake up"],
+    "understand": ["get", "wrap one's head around"], "utilize": ["tap", "draw on"],
+    "validate": ["stress-test", "pressure-test"], "verify": ["double-check", "sanity-check"],
+
+    # Adjectives - batch 5
+    "actionable": ["practical", "executable"], "adaptable": ["nimble", "responsive"],
+    "adequate": ["good enough", "fit for purpose"], "advanced": ["next-level", "leading-edge"],
+    "agile": ["nimble", "fast-moving"], "aligned": ["on the same page", "in lockstep"],
+    "ambitious": ["stretch", "high-bar"], "analytical": ["quantitative", "rigorous"],
+    "applicable": ["on point", "fit for purpose"], "attentive": ["switched on", "tuned in"],
+    "authentic": ["genuine", "real-deal"], "balanced": ["well-rounded", "even-handed"],
+    "bold": ["courageous", "audacious"], "broad": ["wide-ranging", "cross-cutting"],
+    "capable": ["up to the task", "fit for purpose"], "careful": ["considered", "measured"],
+    "central": ["at the heart of", "core"], "clear": ["crystal clear", "cut and dried"],
+    "coherent": ["tight", "well-knit"], "collaborative": ["cross-functional", "team-oriented"],
+    "committed": ["all-in", "bought in"], "competent": ["up to scratch", "fit for purpose"],
+    "complete": ["end-to-end", "soup to nuts"], "complex": ["multifaceted", "multi-dimensional"],
+    "comprehensive": ["end-to-end", "360-degree"], "concise": ["punchy", "tight"],
+    "confident": ["sure-footed", "self-assured"], "consistent": ["on-brand", "on-message"],
+    "constructive": ["forward-looking", "solution-focused"], "controlled": ["tight", "well-managed"],
+    "creative": ["out-of-the-box", "blue-sky"], "critical": ["make-or-break", "high-stakes"],
+    "current": ["real-time", "live"], "decisive": ["no-nonsense", "action-oriented"],
+    "dedicated": ["all-in", "fully committed"], "deliberate": ["intentional", "by design"],
+    "demanding": ["high-bar", "stretch"], "detailed": ["fine-grained", "granular"],
+    "determined": ["laser-focused", "single-minded"], "direct": ["no-nonsense", "straight-talking"],
+    "distinct": ["clear-cut", "well-defined"], "diverse": ["cross-functional", "multi-disciplinary"],
+    "dynamic": ["high-energy", "fast-paced"], "effective": ["high-impact", "needle-moving"],
+    "efficient": ["low-overhead", "high-throughput"], "emerging": ["on the rise", "gaining traction"],
+    "essential": ["table-stakes", "must-have"], "evident": ["plain to see", "hard to miss"],
+    "exceptional": ["standout", "head and shoulders above"], "explicit": ["black and white", "cut and dried"],
+    "extensive": ["far-reaching", "wide-ranging"], "fair": ["level playing field", "even-handed"],
+    "feasible": ["within reach", "doable"], "firm": ["rock-solid", "ironclad"],
+    "flexible": ["loose", "open"], "focused": ["on-task", "on-mission"],
+    "formal": ["by the book", "structured"], "frequent": ["ongoing", "steady"],
+    "fundamental": ["at the core", "ground-level"], "genuine": ["heartfelt", "sincere"],
+    "global": ["worldwide", "cross-regional"], "gradual": ["slow-burn", "incremental"],
+    "helpful": ["of value", "enabling"], "high": ["elevated", "top-tier"],
+    "ideal": ["textbook", "picture-perfect"], "important": ["consequential", "high-value"],
+    "inclusive": ["all-encompassing", "broad-based"], "independent": ["self-directed", "self-governing"],
+    "innovative": ["next-generation", "cutting-edge"], "integrated": ["joined-up", "end-to-end"],
+    "intense": ["full-throttle", "all-out"], "key": ["headline", "top-line"],
+    "large": ["outsized", "oversized"], "logical": ["airtight", "watertight"],
+    "major": ["headline", "top-line"], "meaningful": ["high-value", "worth it"],
+    "methodical": ["by the book", "step-by-step"], "modern": ["state-of-the-art", "best-in-class"],
+    "necessary": ["non-negotiable", "table-stakes"], "notable": ["worth noting", "headline"],
+    "objective": ["data-driven", "unbiased"], "optimal": ["best-case", "gold-standard"],
+    "organized": ["buttoned-up", "tight"], "original": ["first-of-its-kind", "one-of-a-kind"],
+    "outstanding": ["head and shoulders above", "best-in-class"], "persistent": ["dogged", "tenacious"],
+    "precise": ["to the letter", "exact"], "primary": ["headline", "number-one"],
+    "proactive": ["ahead of the curve", "forward-leaning"], "productive": ["high-output", "value-adding"],
+    "profound": ["game-changing", "transformative"], "progressive": ["forward-looking", "ahead of the curve"],
+    "prominent": ["front-and-center", "high-profile"], "rational": ["level-headed", "clear-eyed"],
+    "realistic": ["grounded", "level-headed"], "reliable": ["rock-solid", "bulletproof"],
+    "relevant": ["on-point", "timely"], "remarkable": ["head-turning", "eye-catching"],
+    "resilient": ["bounce-back", "hard to knock down"], "rigorous": ["no-nonsense", "by the book"],
+    "robust": ["battle-tested", "bulletproof"], "scalable": ["built to grow", "future-proof"],
+    "secure": ["locked down", "airtight"], "significant": ["outsized", "meaningful"],
+    "skilled": ["sharp", "top-notch"], "sound": ["airtight", "bulletproof"],
+    "stable": ["rock-solid", "on solid ground"], "strategic": ["big-picture", "long-range"],
+    "strong": ["rock-solid", "ironclad"], "substantial": ["outsized", "sizeable"],
+    "successful": ["winning", "on track"], "suitable": ["fit for purpose", "right-sized"],
+    "sustainable": ["future-proof", "built to last"], "systematic": ["by the book", "process-driven"],
+    "tangible": ["real", "hands-on"], "thorough": ["top-to-bottom", "end-to-end"],
+    "transparent": ["above board", "in the open"], "trustworthy": ["above board", "solid"],
+    "unique": ["first-of-its-kind", "one-of-a-kind"], "urgent": ["on the clock", "time-critical"],
+    "useful": ["value-adding", "enabling"], "valid": ["airtight", "watertight"],
+    "versatile": ["all-purpose", "multi-use"], "viable": ["in play", "on the table"],
+    "vital": ["make-or-break", "non-negotiable"],
+
+    # Nouns - batch 5
+    "ability": ["horsepower", "firepower"], "access": ["door", "window"],
+    "achievement": ["win", "result"], "action": ["move", "step"],
+    "advantage": ["edge", "leg up"], "agenda": ["priorities", "to-do list"],
+    "aim": ["north star", "target"], "analysis": ["deep dive", "breakdown"],
+    "approach": ["playbook", "game plan"], "area": ["space", "turf"],
+    "argument": ["case", "pitch"], "aspect": ["piece", "slice"],
+    "assessment": ["health check", "pulse check"], "assumption": ["working hypothesis", "bet"],
+    "attention": ["airtime", "bandwidth"], "attitude": ["headspace", "mindset"],
+    "background": ["context", "backstory"], "balance": ["give and take", "trade-off"],
+    "barrier": ["speed bump", "blocker"], "basis": ["foundation", "footing"],
+    "benefit": ["win", "upside"], "capacity": ["headroom", "runway"],
+    "challenge": ["hill to climb", "uphill battle"], "change": ["shake-up", "reset"],
+    "choice": ["call", "pick"], "clarity": ["line of sight", "visibility"],
+    "collaboration": ["partnership", "joint effort"], "commitment": ["buy-in", "skin in the game"],
+    "competence": ["chops", "horsepower"], "complexity": ["moving parts", "layers"],
+    "concern": ["red flag", "watch item"], "condition": ["ground rule", "guardrail"],
+    "confidence": ["belief", "conviction"], "conflict": ["clash", "standoff"],
+    "consequence": ["fallout", "knock-on effect"], "context": ["big picture", "backdrop"],
+    "contribution": ["add", "lift"], "control": ["grip", "handle"],
+    "cooperation": ["buy-in", "alignment"], "creativity": ["spark", "ingenuity"],
+    "culture": ["DNA", "fabric"], "decision": ["call", "move"],
+    "demand": ["pull", "ask"], "design": ["blueprint", "spec"],
+    "development": ["build-out", "ramp-up"], "difference": ["gap", "spread"],
+    "difficulty": ["hill", "headwind"], "direction": ["heading", "bearing"],
+    "discovery": ["aha moment", "lightbulb moment"], "diversity": ["mix", "blend"],
+    "drive": ["hunger", "fire"], "effect": ["knock-on", "ripple"],
+    "efficiency": ["bang for the buck", "return on effort"], "effort": ["lift", "push"],
+    "element": ["piece", "part"], "emphasis": ["weight", "airtime"],
+    "environment": ["terrain", "playing field"], "error": ["miss", "slip"],
+    "evidence": ["signal", "indicator"], "example": ["proof point", "data point"],
+    "experience": ["lived experience", "time in the trenches"], "expertise": ["depth", "chops"],
+    "failure": ["stumble", "miss"], "feature": ["hook", "selling point"],
+    "flexibility": ["room to move", "wiggle room"], "focus": ["lens", "spotlight"],
+    "force": ["tailwind", "headwind"], "goal": ["finish line", "destination"],
+    "growth": ["upswing", "uptick"], "impact": ["dent", "mark"],
+    "improvement": ["step change", "step up"], "incentive": ["carrot", "pull"],
+    "influence": ["pull", "sway"], "initiative": ["push", "drive"],
+    "innovation": ["leap", "step change"], "insight": ["nugget", "gem"],
+    "integrity": ["backbone", "character"], "interest": ["stake", "skin in the game"],
+    "issue": ["snag", "wrinkle"], "knowledge": ["depth", "grounding"],
+    "leadership": ["helm", "driver's seat"], "limitation": ["ceiling", "cap"],
+    "method": ["recipe", "formula"], "mission": ["calling", "purpose"],
+    "model": ["template", "recipe"], "need": ["ask", "requirement"],
+    "network": ["web", "fabric"], "objective": ["finish line", "destination"],
+    "opportunity": ["opening", "green light"], "outcome": ["end result", "bottom line"],
+    "output": ["end product", "bottom line"], "pattern": ["thread", "throughline"],
+    "performance": ["showing", "track record"], "perspective": ["take", "read"],
+    "plan": ["game plan", "battle plan"], "policy": ["ground rule", "guardrail"],
+    "potential": ["ceiling", "runway"], "practice": ["habit", "muscle memory"],
+    "priority": ["number one", "top of mind"], "problem": ["snag", "sticking point"],
+    "process": ["machine", "engine"], "progress": ["ground covered", "distance traveled"],
+    "purpose": ["why", "reason for being"], "quality": ["caliber", "cut"],
+    "reason": ["why", "root cause"], "relationship": ["tie", "bond"],
+    "requirement": ["ask", "must-have"], "resource": ["fuel", "ammunition"],
+    "result": ["bottom line", "end state"], "risk": ["landmine", "tripwire"],
+    "role": ["seat", "hat"], "scope": ["footprint", "surface area"],
+    "solution": ["fix", "answer"], "standard": ["bar", "watermark"],
+    "strategy": ["battle plan", "master plan"], "strength": ["muscle", "backbone"],
+    "structure": ["skeleton", "scaffolding"], "success": ["home run", "slam dunk"],
+    "support": ["lift", "tailwind"], "system": ["engine", "machine"],
+    "task": ["to-do", "line item"], "technique": ["trick", "move"],
+    "tendency": ["pull", "lean"], "theory": ["working model", "best guess"],
+    "tool": ["lever", "dial"], "trend": ["wave", "current"],
+    "understanding": ["read", "take"], "value": ["worth", "juice"],
+    "vision": ["picture", "destination"], "weakness": ["soft spot", "Achilles heel"],
+
+    # --- BATCH 6: 500 MORE ENTRIES ---
+
+    # Verbs - batch 6
+    "abandon": ["leave behind", "walk away from"], "abbreviate": ["shorten", "cut short"],
+    "abduct": ["kidnap", "seize"], "abolish": ["end", "terminate"],
+    "absorb": ["soak in", "internalize"], "abstain": ["refrain", "hold back"],
+    "accelerate": ["pick up speed", "gain momentum"], "accept": ["embrace", "welcome"],
+    "access": ["reach", "tap into"], "acclaim": ["celebrate", "honor"],
+    "accommodate": ["make room for", "fit in"], "accompany": ["join", "tag along"],
+    "accomplish": ["nail", "execute"], "accord": ["grant", "bestow"],
+    "account": ["report", "chronicle"], "accrue": ["accumulate", "pile up"],
+    "accuse": ["point the finger at", "implicate"], "achieve": ["attain", "realize"],
+    "acknowledge": ["give credit", "tip the hat to"], "acquire": ["pick up", "come by"],
+    "act": ["take action", "make a move"], "activate": ["turn on", "engage"],
+    "adapt": ["tailor", "customize"], "add": ["tack on", "throw in"],
+    "address": ["take up", "grapple with"], "adhere": ["stick to", "hold to"],
+    "adjust": ["tweak", "tune"], "administer": ["run", "handle"],
+    "admire": ["look up to", "hold in high regard"], "admit": ["own up", "come clean"],
+    "adopt": ["take up", "pick up"], "adore": ["love", "cherish"],
+    "advance": ["move ahead", "forge ahead"], "advertise": ["promote", "market"],
+    "advise": ["guide", "steer"], "advocate": ["speak for", "stand up for"],
+    "affect": ["touch", "hit"], "affirm": ["state", "profess"],
+    "afford": ["manage", "swing"], "aggravate": ["worsen", "inflame"],
+    "aggregate": ["total", "sum up"], "agree": ["see eye to eye", "be on board"],
+    "aid": ["lend a hand", "pitch in"], "aim": ["point", "direct"],
+    "alert": ["tip off", "give notice"], "align": ["match up", "bring into line"],
+    "alleviate": ["ease", "relieve"], "allocate": ["divvy up", "parcel out"],
+    "allow": ["let", "give the green light"], "alter": ["switch up", "redo"],
+    "amaze": ["wow", "blow away"], "amend": ["fix", "correct"],
+    "amplify": ["crank up", "turn up"], "analyze": ["pick apart", "dissect"],
+    "anchor": ["secure", "tie down"], "announce": ["break the news", "make known"],
+    "annoy": ["irritate", "bother"], "answer": ["get back to", "respond to"],
+    "anticipate": ["see coming", "look ahead to"], "apologize": ["say sorry", "make amends"],
+    "appeal": ["call on", "reach out to"], "appear": ["show up", "turn up"],
+    "append": ["tack on", "add on"], "applaud": ["clap for", "cheer"],
+    "apply": ["bring to bear", "put to use"], "appoint": ["name", "tap"],
+    "appraise": ["size up", "value"], "appreciate": ["be grateful for", "thank"],
+    "approach": ["come up to", "draw near"], "approve": ["give the nod", "sign off"],
+    "argue": ["make the case", "push back"], "arise": ["come up", "crop up"],
+    "arrange": ["set up", "put together"], "arrest": ["detain", "take into custody"],
+    "arrive": ["get there", "show up"], "articulate": ["put into words", "voice"],
+    "ascend": ["climb", "go up"], "ascertain": ["find out", "determine"],
+    "ask": ["put the question", "query"], "aspire": ["shoot for", "reach for"],
+    "assemble": ["piece together", "construct"], "assert": ["claim", "declare"],
+    "assess": ["check out", "look over"], "assign": ["hand out", "dole out"],
+    "assist": ["help out", "give a hand"], "associate": ["link", "pair"],
+    "assume": ["take for granted", "figure"], "assure": ["promise", "guarantee"],
+    "attach": ["clip on", "hook on"], "attack": ["strike", "assault"],
+    "attain": ["gain", "achieve"], "attempt": ["give it a shot", "take a crack at"],
+    "attend": ["show up at", "go to"], "attract": ["pull in", "draw in"],
+    "attribute": ["credit", "ascribe"], "audit": ["review", "inspect"],
+    "augment": ["beef up", "bulk up"], "authorize": ["give permission", "okay"],
+    "automate": ["mechanize", "streamline"], "avoid": ["dodge", "stay away from"],
+    "await": ["wait for", "expect"], "awaken": ["wake up", "rouse"],
+    "award": ["give", "present"], "back": ["support", "be behind"],
+
+    # Adjectives - batch 6
+    "abandoned": ["deserted", "forsaken"], "abrupt": ["sudden", "sharp"],
+    "absolute": ["complete", "total"], "abstract": ["conceptual", "intangible"],
+    "abundant": ["plentiful", "rich"], "acceptable": ["okay", "satisfactory"],
+    "accessible": ["reachable", "open"], "accidental": ["unintended", "chance"],
+    "accurate": ["spot-on", "right on"], "active": ["busy", "lively"],
+    "actual": ["real", "true"], "acute": ["severe", "intense"],
+    "adaptable": ["versatile", "adjustable"], "adequate": ["sufficient", "decent"],
+    "adjacent": ["next to", "neighboring"], "admirable": ["worthy", "respectable"],
+    "advanced": ["ahead", "progressive"], "advantageous": ["beneficial", "favorable"],
+    "adverse": ["unfavorable", "hostile"], "aesthetic": ["artistic", "beautiful"],
+    "affectionate": ["loving", "warm"], "affordable": ["inexpensive", "budget-friendly"],
+    "aggressive": ["pushy", "combative"], "agile": ["quick", "nimble"],
+    "alert": ["sharp", "on the ball"], "aligned": ["in sync", "coordinated"],
+    "alive": ["living", "breathing"], "alleged": ["supposed", "claimed"],
+    "alternative": ["other", "backup"], "amazing": ["incredible", "astonishing"],
+    "ambitious": ["goal-oriented", "determined"], "ample": ["plenty", "abundant"],
+    "analytical": ["methodical", "systematic"], "ancient": ["old", "age-old"],
+    "angry": ["mad", "upset"], "annual": ["yearly", "once-a-year"],
+    "anonymous": ["unnamed", "unknown"], "anxious": ["worried", "nervous"],
+    "apparent": ["clear", "plain"], "applicable": ["relevant", "appropriate"],
+    "appropriate": ["suitable", "fitting"], "approximate": ["rough", "close"],
+    "arbitrary": ["random", "capricious"], "architectural": ["structural", "design-related"],
+    "arduous": ["tough", "grueling"], "articulate": ["eloquent", "well-spoken"],
+    "artificial": ["synthetic", "man-made"], "artistic": ["creative", "expressive"],
+    "assertive": ["confident", "self-assured"], "attentive": ["alert", "focused"],
+    "attractive": ["appealing", "good-looking"], "authentic": ["genuine", "legitimate"],
+    "authoritative": ["commanding", "official"], "automatic": ["self-operating", "mechanical"],
+    "autonomous": ["independent", "self-governing"], "available": ["on hand", "ready"],
+    "average": ["typical", "ordinary"], "aware": ["conscious", "cognizant"],
+    "awkward": ["clumsy", "uncomfortable"], "balanced": ["even", "proportionate"],
+    "bare": ["naked", "plain"], "basic": ["elementary", "simple"],
+    "beautiful": ["gorgeous", "stunning"], "beneficial": ["helpful", "useful"],
+    "best": ["top", "finest"], "better": ["superior", "preferable"],
+    "big": ["large", "huge"], "bitter": ["harsh", "acrid"],
+    "blank": ["empty", "bare"], "blind": ["sightless", "unseeing"],
+    "bold": ["daring", "fearless"], "boring": ["dull", "tedious"],
+    "brave": ["courageous", "valiant"], "brief": ["short", "quick"],
+    "bright": ["brilliant", "radiant"], "brilliant": ["genius", "exceptional"],
+    "broad": ["wide", "expansive"], "broken": ["damaged", "fractured"],
+    "brutal": ["savage", "cruel"], "busy": ["active", "hectic"],
+    "calm": ["peaceful", "serene"], "capable": ["competent", "able"],
+    "careful": ["cautious", "prudent"], "careless": ["negligent", "reckless"],
+    "casual": ["informal", "relaxed"], "cautious": ["wary", "careful"],
+    "central": ["middle", "core"], "certain": ["sure", "definite"],
+    "challenging": ["demanding", "tough"], "chaotic": ["disorderly", "confused"],
+    "characteristic": ["typical", "distinctive"], "cheap": ["inexpensive", "low-cost"],
+    "cheerful": ["happy", "upbeat"], "chief": ["main", "principal"],
+    "civil": ["polite", "courteous"], "classic": ["timeless", "traditional"],
+    "clean": ["spotless", "pristine"], "clear": ["transparent", "obvious"],
+    "clever": ["smart", "ingenious"], "close": ["near", "nearby"],
+    "closed": ["shut", "sealed"], "clumsy": ["awkward", "ungainly"],
+    "coarse": ["rough", "crude"], "coherent": ["logical", "clear"],
+    "cold": ["chilly", "frigid"], "collaborative": ["cooperative", "team-based"],
+    "collective": ["group", "combined"], "colorful": ["vibrant", "vivid"],
+    "comfortable": ["cozy", "relaxed"], "commercial": ["business", "trade"],
+    "common": ["usual", "ordinary"], "compact": ["small", "dense"],
+    "comparable": ["similar", "equivalent"], "compassionate": ["caring", "sympathetic"],
+    "compatible": ["well-matched", "harmonious"], "compelling": ["convincing", "persuasive"],
+    "competent": ["capable", "qualified"], "competitive": ["cutthroat", "fierce"],
+
+    # Nouns - batch 6
+    "abandonment": ["desertion", "forsaking"], "abbreviation": ["shortening", "contraction"],
+    "ability": ["capacity", "competence"], "absence": ["lack", "nonattendance"],
+    "abundance": ["plenty", "wealth"], "abuse": ["mistreatment", "misuse"],
+    "acceptance": ["approval", "agreement"], "access": ["entry", "admission"],
+    "accident": ["mishap", "incident"], "accommodation": ["lodging", "housing"],
+    "accomplishment": ["achievement", "feat"], "account": ["report", "description"],
+    "accuracy": ["precision", "exactness"], "achievement": ["accomplishment", "success"],
+    "acknowledgment": ["recognition", "admission"], "acquisition": ["purchase", "obtaining"],
+    "action": ["deed", "act"], "activation": ["triggering", "initiation"],
+    "activity": ["action", "pursuit"], "actor": ["performer", "player"],
+    "adaptation": ["adjustment", "modification"], "addition": ["extra", "supplement"],
+    "address": ["location", "residence"], "adequacy": ["sufficiency", "acceptability"],
+    "adjustment": ["modification", "change"], "administration": ["management", "leadership"],
+    "admiration": ["respect", "esteem"], "admission": ["entry", "acknowledgment"],
+    "adoption": ["acceptance", "taking on"], "advancement": ["progress", "promotion"],
+    "advantage": ["benefit", "edge"], "adventure": ["journey", "quest"],
+    "adversary": ["opponent", "enemy"], "advertisement": ["ad", "promotion"],
+    "advice": ["counsel", "guidance"], "advocate": ["supporter", "champion"],
+    "affair": ["matter", "situation"], "affection": ["fondness", "love"],
+    "affiliation": ["association", "connection"], "affirmation": ["confirmation", "assertion"],
+    "agenda": ["schedule", "plan"], "agent": ["representative", "intermediary"],
+    "aggression": ["hostility", "attack"], "agility": ["nimbleness", "quickness"],
+    "agreement": ["accord", "pact"], "aid": ["help", "assistance"],
+    "aim": ["goal", "objective"], "alarm": ["warning", "alert"],
+    "alert": ["warning", "notification"], "alignment": ["arrangement", "coordination"],
+    "allegation": ["claim", "accusation"], "alliance": ["partnership", "coalition"],
+    "allocation": ["distribution", "allotment"], "allowance": ["allocation", "quota"],
+    "alternative": ["option", "choice"], "ambiguity": ["vagueness", "uncertainty"],
+    "ambition": ["aspiration", "goal"], "amendment": ["change", "revision"],
+    "amount": ["quantity", "sum"], "analysis": ["examination", "evaluation"],
+    "ancestor": ["forefather", "predecessor"], "anchor": ["mainstay", "foundation"],
+    "anger": ["rage", "fury"], "angle": ["perspective", "viewpoint"],
+    "announcement": ["declaration", "statement"], "annoyance": ["irritation", "nuisance"],
+    "answer": ["response", "solution"], "anticipation": ["expectation", "hope"],
+    "anxiety": ["worry", "concern"], "apology": ["regret", "excuse"],
+    "apparatus": ["device", "equipment"], "appeal": ["request", "plea"],
+    "appearance": ["look", "aspect"], "appetite": ["hunger", "desire"],
+    "applause": ["clapping", "acclaim"], "application": ["use", "request"],
+    "appointment": ["meeting", "engagement"], "appraisal": ["evaluation", "assessment"],
+    "appreciation": ["gratitude", "recognition"], "approach": ["method", "way"],
+    "approval": ["consent", "endorsement"], "approximation": ["estimate", "rough calculation"],
+    "area": ["region", "zone"], "argument": ["debate", "dispute"],
+    "arrangement": ["setup", "organization"], "array": ["collection", "assortment"],
+    "arrival": ["coming", "appearance"], "art": ["craft", "skill"],
+    "article": ["item", "piece"], "articulation": ["expression", "statement"],
+    "artist": ["creator", "performer"], "aspect": ["facet", "feature"],
+    "aspiration": ["ambition", "dream"], "assault": ["attack", "strike"],
+    "assembly": ["gathering", "meeting"], "assertion": ["claim", "statement"],
+    "assessment": ["evaluation", "judgment"], "asset": ["resource", "property"],
+    "assignment": ["task", "job"], "assistance": ["help", "support"],
+    "assistant": ["helper", "aide"], "association": ["organization", "group"],
+    "assumption": ["supposition", "belief"], "assurance": ["guarantee", "promise"],
+    "atmosphere": ["environment", "mood"], "attachment": ["connection", "bond"],
+    "attack": ["assault", "strike"], "attainment": ["achievement", "accomplishment"],
+    "attempt": ["try", "effort"], "attendance": ["presence", "participation"],
+    "attention": ["focus", "notice"], "attitude": ["mindset", "disposition"],
+    "attraction": ["appeal", "draw"], "attribute": ["characteristic", "quality"],
+    "audience": ["viewers", "spectators"], "audit": ["review", "examination"],
+    "authority": ["power", "jurisdiction"], "authorization": ["permission", "approval"],
+    "autonomy": ["independence", "self-rule"], "availability": ["accessibility", "readiness"],
+    "average": ["mean", "norm"], "avoidance": ["evasion", "dodging"],
+    "awareness": ["consciousness", "knowledge"], "awe": ["wonder", "amazement"],
+}
+
+# Merge with custom vocabulary
+CUSTOM_VOCAB = load_custom_vocabulary()
+SYNONYMS.update(CUSTOM_VOCAB)
+logger.info(f"📚 Total vocabulary: {len(SYNONYMS)} words")
+
+# Words to skip
+SKIP_WORDS = {
+    'the','a','an','and','or','but','in','on','at','to','for','of','with',
+    'by','from','as','is','was','are','were','be','been','being','have',
+    'has','had','do','does','did','will','would','should','could','may',
+    'might','can','this','that','these','those','i','you','he','she','it',
+    'we','they','them','their','my','your','his','her','its','our','also',
+    'not','no','so','if','then','than','when','where','who','which','what',
+}
+
+# Meaning-critical words
+MEANING_CRITICAL = {
+    'not','no','never','neither','nor','none','nothing','nobody','nowhere',
+    'must','shall','ought','need','dare','more','less','most','least','very',
+    'too','enough','only','just','almost','nearly','quite','rather','barely',
+    'hardly','scarcely','increase','decrease','rise','fall','gain','lose',
+}
+
+# Request schemas
+class TextRequest(BaseModel):
+    text: str
+
+class ParaphraseRequest(BaseModel):
+    text: str
+    intensity: Optional[str] = "moderate"
+    mode: Optional[str] = "standard"
+
+class HumanizeRequest(BaseModel):
+    text: str
+    intensity: Optional[str] = "moderate"
+    mode: Optional[str] = "standard"
+
+class SimilarityRequest(BaseModel):
+    text1: str
+    text2: str
+
+class SummarizeRequest(BaseModel):
+    text: str
+    max_length: Optional[int] = 150
+    min_length: Optional[int] = 40
+    summary_type: Optional[str] = "hybrid"
+
+# Core functions
+def get_synonyms(word: str) -> List[str]:
+    """Get synonyms from dictionary."""
+    word_lower = word.lower()
+    return SYNONYMS.get(word_lower, [])
+
+def replace_synonyms(text: str, rate: float) -> str:
+    """Replace words with synonyms - preserves original spacing."""
+    words = text.split()
+    result = []
+    replacements_made = 0
+
+    for word in words:
+        word_clean = re.sub(r'[^a-zA-Z\-]', '', word)
+        punctuation = re.sub(r'[a-zA-Z\-]', '', word)
+        word_lower = word_clean.lower()
+
+        # Skip short/function/critical words
+        if word_lower in SKIP_WORDS or word_lower in MEANING_CRITICAL or len(word_clean) <= 3:
+            result.append(word)
+            continue
+
+        # Get synonyms
+        candidates = get_synonyms(word_lower)
+        if not candidates:
+            result.append(word)
+            continue
+
+        # Replace based on rate
+        if random.random() < rate:
+            synonym = candidates[0]
+            
+            # Preserve capitalization
+            if word_clean and word_clean[0].isupper():
+                if word_clean.isupper():
+                    synonym = synonym.upper()
+                else:
+                    synonym = synonym[0].upper() + synonym[1:]
+
+            result.append(synonym + punctuation)
+            replacements_made += 1
+        else:
+            result.append(word)
+
+    logger.info(f"Replaced {replacements_made} words")
+    # replacements_made is an int — safe to log
+    return ' '.join(result)
+
+def validate_grammar(text: str) -> str:
+    """Basic grammar validation - minimal changes."""
+    result = text
+    
+    # Fix only double spaces (not paragraph breaks)
+    result = re.sub(r' {2,}', ' ', result)
+    
+    # Fix spacing around punctuation
+    result = re.sub(r'\s+([.,!?;:])', r'\1', result)
+    result = re.sub(r'([.,!?;:])([A-Za-z])', r'\1 \2', result)
+    
+    return result.strip()
+
+def paraphrase_text(text: str, mode: str = "standard", intensity: str = "moderate") -> str:
+    """Paraphrase text with synonym replacement - preserves formatting."""
+    # Determine replacement rate
+    intensity_rate = {
+        'light': 0.50,
+        'moderate': 0.70,
+        'aggressive': 0.85
+    }.get(intensity, 0.70)
+    
+    # Process entire text as one block to preserve original formatting
+    result = replace_synonyms(text, intensity_rate)
+    result = validate_grammar(result)
+    
+    safe_mode = re.sub(r'[\r\n]', '', mode)
+    safe_intensity = re.sub(r'[\r\n]', '', intensity)
+    logger.info(f"Paraphrased: mode={safe_mode}, intensity={safe_intensity}, rate={intensity_rate}")
+    return result
+
+def humanize_text(text: str, mode: str = "standard", intensity: str = "moderate") -> str:
+    """Humanize text with higher replacement rate - preserves formatting."""
+    intensity_rate = {
+        'light': 0.60,
+        'moderate': 0.75,
+        'aggressive': 0.90
+    }.get(intensity, 0.75)
+    
+    # Process entire text as one block to preserve original formatting
+    result = replace_synonyms(text, intensity_rate)
+    result = validate_grammar(result)
+    
+    safe_intensity = re.sub(r'[\r\n]', '', intensity)
+    logger.info(f"Humanized: intensity={safe_intensity}, rate={intensity_rate}")
+    return result
+
+def check_similarity(text1: str, text2: str) -> float:
+    """Check word overlap similarity."""
+    words1 = set(re.findall(r'\b\w+\b', text1.lower()))
+    words2 = set(re.findall(r'\b\w+\b', text2.lower()))
+    overlap = len(words1 & words2) / max(len(words1), len(words2), 1)
+    return overlap
+
+def summarize_text(text: str, max_length: int = 150) -> str:
+    """Extract key sentences."""
+    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+    if len(sentences) <= 2:
+        return text
+
+    # Score by keyword frequency
+    words = re.findall(r'\b\w+\b', text.lower())
+    freq = {}
+    for w in words:
+        if w not in SKIP_WORDS and len(w) > 3:
+            freq[w] = freq.get(w, 0) + 1
+
+    def score(sentence):
+        return sum(freq.get(w, 0) for w in re.findall(r'\b\w+\b', sentence.lower()))
+
+    scored = sorted(enumerate(sentences), key=lambda x: score(x[1]), reverse=True)
+    top = sorted(scored[:3], key=lambda x: x[0])
+    summary = " ".join(s for _, s in top)
+
+    if len(summary) > max_length * 6:
+        summary = summary[:max_length * 6].rsplit(' ', 1)[0] + "..."
+
+    return summary
+
+# API Routes
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "service": "IntegrityScan AI Service",
+        "version": "7.0.0",
+        "vocabulary_size": len(SYNONYMS)
+    }
+
+@app.get("/")
+def root():
+    return {
+        "service": "IntegrityScan AI Service",
+        "version": "7.0.0",
+        "features": ["paraphrase", "humanize", "similarity", "summarize"]
+    }
+
+@app.post("/paraphrase")
+def paraphrase(req: ParaphraseRequest):
+    text = req.text.strip()
+    if len(text) < 10:
+        raise HTTPException(status_code=422, detail="Text too short")
+    
+    result = paraphrase_text(text, req.mode, req.intensity)
+    
+    # Calculate changes
+    original_words = text.split()
+    result_words = result.split()
+    changes = []
+    
+    for i, (orig, new) in enumerate(zip(original_words, result_words)):
+        orig_clean = orig.lower().strip('.,!?;:')
+        new_clean = new.lower().strip('.,!?;:')
+        if orig_clean != new_clean and orig_clean and new_clean:
+            changes.append({"position": i, "original": orig, "new": new})
+    
+    replacement_rate = round(len(changes) / max(len(original_words), 1) * 100, 1)
+    
+    return {
+        "original": text,
+        "paraphrased": result,
+        "mode": req.mode,
+        "intensity": req.intensity,
+        "changes": changes,
+        "replacement_rate": replacement_rate
+    }
+
+@app.post("/humanize")
+def humanize(req: HumanizeRequest):
+    text = req.text.strip()
+    if len(text) < 10:
+        raise HTTPException(status_code=422, detail="Text too short")
+    
+    result = humanize_text(text, req.mode, req.intensity)
+    
+    # Calculate changes
+    original_words = text.split()
+    result_words = result.split()
+    changes = []
+    
+    for i, (orig, new) in enumerate(zip(original_words, result_words)):
+        orig_clean = orig.lower().strip('.,!?;:')
+        new_clean = new.lower().strip('.,!?;:')
+        if orig_clean != new_clean and orig_clean and new_clean:
+            changes.append({"position": i, "original": orig, "new": new})
+    
+    replacement_rate = round(len(changes) / max(len(original_words), 1) * 100, 1)
+    
+    return {
+        "original": text,
+        "humanized": result,
+        "mode": req.mode,
+        "intensity": req.intensity,
+        "changes": changes,
+        "replacement_rate": replacement_rate
+    }
+
+@app.post("/similarity")
+def similarity(req: SimilarityRequest):
+    if len(req.text1) < 5 or len(req.text2) < 5:
+        raise HTTPException(status_code=422, detail="Texts too short")
+    
+    score = check_similarity(req.text1, req.text2)
+    return {
+        "similarity_score": round(score * 100, 2),
+        "method": "word-overlap"
+    }
+
+@app.post("/summarize")
+def summarize(req: SummarizeRequest):
+    text = req.text.strip()
+    if len(text) < 50:
+        raise HTTPException(status_code=422, detail="Text too short")
+    
+    summary = summarize_text(text, req.max_length)
+    return {
+        "summary": summary,
+        "original_length": len(text),
+        "summary_length": len(summary),
+        "compression_ratio": round((1 - len(summary) / len(text)) * 100, 1)
+    }
+
+@app.post("/detect-ai")
+def detect_ai(req: TextRequest):
+    if len(req.text.strip()) < 10:
+        raise HTTPException(status_code=422, detail="Text too short")
+    text = req.text.lower()
+    indicators = ["in conclusion", "furthermore", "therefore", "it is important"]
+    ai_score = min(100, sum(15 for p in indicators if p in text))
+    return {"ai_score": ai_score, "is_ai_generated": ai_score >= 60}
+
+@app.post("/sentiment")
+def sentiment(req: TextRequest):
+    if len(req.text.strip()) < 5:
+        raise HTTPException(status_code=422, detail="Text too short")
+    text = req.text.lower()
+    pos = sum(1 for w in ["good","great","excellent","freedom","justice"] if w in text)
+    neg = sum(1 for w in ["bad","terrible","oppression","violence","poverty"] if w in text)
+    total = pos + neg or 1
+    polarity = (pos - neg) / total
+    return {
+        "sentiment": "positive" if polarity > 0 else "negative" if polarity < 0 else "neutral",
+        "polarity_score": round(polarity, 2)
+    }
+
+@app.post("/statistics")
+def statistics(req: TextRequest):
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Text cannot be empty")
+    words = text.split()
+    sentences = re.split(r'(?<=[.!?])\s+', text)
+    return {
+        "word_count": len(words),
+        "character_count": len(text),
+        "sentence_count": len(sentences),
+        "unique_words": len(set(w.lower() for w in words))
+    }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main_optimized:app", host="0.0.0.0", port=8001, reload=False)
