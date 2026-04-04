@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: integrityscan-ai-api
+    runtime: docker
+    plan: starter
+    region: oregon
+    
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./python
+    
+    envVars:
+      - key: PORT
+        value: 8001
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHONDONTWRITEBYTECODE
+        value: "1"
+    
+    healthCheckPath: /health
+    
+    autoDeploy: true

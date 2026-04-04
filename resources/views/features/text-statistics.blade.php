@@ -110,7 +110,7 @@
         </form>
     </div>
 
-    @if($recentStats->count() > 0)
+    @if(isset($recentStats) && $recentStats->count() > 0)
     <div class="form-card">
         <h3 style="margin: 0 0 20px 0; font-size: 16px; color: #1a1a1a;">
             <i class="fas fa-history" style="color: #10b981;"></i> Recent Analyses

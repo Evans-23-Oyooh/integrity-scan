@@ -206,36 +206,50 @@
 }
 .score-bar.show { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 
+/* Big score ring */
 .score-ring-sm {
-    width: 80px; height: 80px;
+    width: 110px; height: 110px;
     border-radius: 50%;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     flex-shrink: 0;
     font-weight: 800;
-    border: 4px solid;
+    border: 6px solid;
+    box-shadow: 0 4px 16px rgba(0,0,0,.1);
+    transition: border-color .4s, color .4s;
 }
-.score-ring-sm .snum { font-size: 24px; line-height: 1; }
-.score-ring-sm .slbl { font-size: 10px; opacity: .8; }
+.score-ring-sm .snum { font-size: 30px; line-height: 1; }
+.score-ring-sm .slbl { font-size: 11px; opacity: .75; margin-top: 2px; }
 
 .score-details { flex: 1; }
-.score-details h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.score-details h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
 .score-details p  { margin: 0; font-size: 13px; color: #6b7280; }
 
-.prog-wrap { background: #f3f4f6; border-radius: 99px; height: 8px; overflow: hidden; margin-top: 8px; }
-.prog-bar  { height: 8px; border-radius: 99px; transition: width .8s ease; }
+.prog-wrap { background: #f3f4f6; border-radius: 99px; height: 12px; overflow: hidden; margin-top: 10px; }
+.prog-bar  { height: 12px; border-radius: 99px; transition: width 1s ease; }
+
+/* Score label badge */
+.score-label-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .3px;
+}
 
 .stat-chips { display: flex; gap: 10px; flex-wrap: wrap; }
 .stat-chip {
     background: #f9fafb;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    padding: 8px 14px;
+    padding: 10px 16px;
     text-align: center;
-    min-width: 80px;
+    min-width: 85px;
 }
-.stat-chip .cv { font-size: 20px; font-weight: 800; color: #111; }
-.stat-chip .cl { font-size: 11px; color: #6b7280; margin-top: 1px; }
+.stat-chip .cv { font-size: 22px; font-weight: 800; color: #111; }
+.stat-chip .cl { font-size: 11px; color: #6b7280; margin-top: 2px; }
 
 /* ── Sources ── */
 .sources-wrap { display: none; }
@@ -326,13 +340,20 @@
                 <option value="30">Very Strict (30%) — Maximum sensitivity</option>
             </select>
         </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Rewrite Method</span>
+            <select id="rewriteMethod" class="ctrl-select" style="min-width:200px;">
+                <option value="paraphrase">Smart Rewrite (Natural & Unique)</option>
+                <option value="humanize">Humanize (Remove AI Detection)</option>
+            </select>
+        </div>
         <button class="btn-check" id="checkBtn" disabled>
             <i class="fas fa-search" id="checkIcon"></i>
             <span id="checkLabel">Check for Plagiarism</span>
         </button>
         <button class="btn-remove disabled" id="removeBtn" style="padding:11px 22px;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s;white-space:nowrap;">
             <i class="fas fa-eraser" id="removeIcon"></i>
-            <span id="removeLabel">Remove Plagiarism</span>
+            <span id="removeLabel">Rewrite Text</span>
         </button>
         <span class="word-pill" id="wordPill">0 / 5,000 words</span>
     </div>
@@ -346,6 +367,7 @@
         <div class="score-details">
             <h3 id="scoreTitle">—</h3>
             <p id="scoreDesc">—</p>
+            <span class="score-label-badge" id="scoreBadge"></span>
             <div class="prog-wrap">
                 <div class="prog-bar" id="progBar" style="width:0%;"></div>
             </div>
@@ -411,46 +433,7 @@
         </div>
     </div>
 
-    {{-- Recent checks --}}
-    @if($recentChecks->count() > 0)
-    <div class="card">
-        <h3 style="margin:0 0 16px; font-size:15px; font-weight:700; color:#111; display:flex; align-items:center; gap:8px;">
-            <i class="fas fa-history" style="color:#10b981;"></i> Recent Checks
-        </h3>
-        <div style="overflow-x:auto;">
-            <table class="rtable">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Text Preview</th>
-                        <th style="text-align:center;">Score</th>
-                        <th style="text-align:center;">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($recentChecks as $check)
-                    <tr>
-                        <td style="color:#6b7280; white-space:nowrap;">{{ $check->created_at->format('M d, Y H:i') }}</td>
-                        <td style="color:#374151;">{{ Str::limit($check->text, 60) }}</td>
-                        <td style="text-align:center;">
-                            <span style="font-weight:700; font-size:15px; color:{{ $check->similarity_score > 70 ? '#dc2626' : ($check->similarity_score > 40 ? '#f59e0b' : '#10b981') }};">
-                                {{ number_format($check->similarity_score, 1) }}%
-                            </span>
-                        </td>
-                        <td style="text-align:center;">
-                            @if($check->is_plagiarized)
-                                <span class="badge badge-bad"><i class="fas fa-exclamation-circle"></i> Flagged</span>
-                            @else
-                                <span class="badge badge-ok"><i class="fas fa-check-circle"></i> Clean</span>
-                            @endif
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-    @endif
+
 
 </div>
 
@@ -473,6 +456,9 @@ let currentMode      = 'check';   // 'check' | 'removed'
 let rewrittenText    = '';
 let lastCheckedText  = '';
 
+window.addEventListener('load', () => {});
+
+
 // ── Word count ──────────────────────────────────────────────────────────────
 textInput.addEventListener('input', function () {
     const words = this.value.trim() === '' ? [] : this.value.trim().split(/\s+/);
@@ -486,6 +472,18 @@ textInput.addEventListener('input', function () {
     removeBtn.classList.toggle('disabled', !ok);
     removeBtn.style.opacity = ok ? '1' : '0.45';
     removeBtn.style.pointerEvents = ok ? 'auto' : 'none';
+});
+
+// ── Update button label based on method ────────────────────────────────────
+document.getElementById('rewriteMethod').addEventListener('change', function() {
+    const method = this.value;
+    if (method === 'humanize') {
+        removeLabel.textContent = 'Humanize Text';
+        removeIcon.className = 'fas fa-user-edit';
+    } else {
+        removeLabel.textContent = 'Rewrite Text';
+        removeIcon.className = 'fas fa-eraser';
+    }
 });
 
 // ── Check button ────────────────────────────────────────────────────────────
@@ -537,13 +535,14 @@ removeBtn.addEventListener('click', async function () {
     if (!text || removeBtn.classList.contains('disabled')) return;
 
     currentMode = 'removed';
+    const method = document.getElementById('rewriteMethod').value;
     setRightPanelMode('removing');
 
     removeBtn.classList.add('disabled');
     removeBtn.style.opacity = '0.45';
     removeIcon.className = 'fas fa-spinner fa-spin';
-    removeLabel.textContent = 'Rewriting…';
-    loadingMsg.textContent = 'Rewriting with AI…';
+    removeLabel.textContent = method === 'humanize' ? 'Humanizing…' : 'Rewriting…';
+    loadingMsg.textContent = method === 'humanize' ? 'Humanizing with AI…' : 'Rewriting with AI…';
     loadingOverlay.classList.add('show');
     highlightArea.classList.remove('empty');
     highlightArea.innerHTML = '';
@@ -551,15 +550,17 @@ removeBtn.addEventListener('click', async function () {
     sourcesWrap.classList.remove('show');
 
     try {
+        const method = document.getElementById('rewriteMethod').value;
         const resp = await fetch('{{ route('plagiarism.remove.ajax') }}', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
-            body: JSON.stringify({ text, method: 'paraphrase', intensity: 'moderate' })
+            body: JSON.stringify({ text, method: method, intensity: 'moderate' })
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Server error');
+        if (!resp.ok || data.error) throw new Error(data.error_message || data.error || 'Server error');
         rewrittenText = data.rewritten || '';
-        renderRewritten(rewrittenText);
+        if (!rewrittenText) throw new Error('Failed to generate rewritten text');
+        renderRewritten(data);
     } catch (err) {
         highlightArea.classList.add('empty');
         highlightArea.innerHTML = '<span style="color:#dc2626;">Error: ' + escHtml(err.message) + '</span>';
@@ -568,8 +569,9 @@ removeBtn.addEventListener('click', async function () {
         loadingOverlay.classList.remove('show');
         removeBtn.classList.remove('disabled');
         removeBtn.style.opacity = '1';
-        removeIcon.className = 'fas fa-eraser';
-        removeLabel.textContent = 'Remove Plagiarism';
+        const method = document.getElementById('rewriteMethod').value;
+        removeIcon.className = method === 'humanize' ? 'fas fa-user-edit' : 'fas fa-eraser';
+        removeLabel.textContent = method === 'humanize' ? 'Humanize Text' : 'Rewrite Text';
     }
 });
 
@@ -590,6 +592,31 @@ function renderCheckResult(text, data) {
     document.getElementById('scoreDesc').textContent       = isPlag
         ? sections.length + ' sentence(s) matched internet sources.'
         : 'No significant matches found against published sources.';
+    
+    // Add score label badge
+    const scoreBadge = document.getElementById('scoreBadge');
+    if (score >= 80) {
+        scoreBadge.textContent = 'CRITICAL - High Plagiarism';
+        scoreBadge.style.background = '#fee2e2';
+        scoreBadge.style.color = '#991b1b';
+    } else if (score >= 60) {
+        scoreBadge.textContent = 'WARNING - Moderate Plagiarism';
+        scoreBadge.style.background = '#fef3c7';
+        scoreBadge.style.color = '#92400e';
+    } else if (score >= 30) {
+        scoreBadge.textContent = 'CAUTION - Some Similarities';
+        scoreBadge.style.background = '#fef9c3';
+        scoreBadge.style.color = '#854d0e';
+    } else if (score >= 10) {
+        scoreBadge.textContent = 'MINOR - Low Similarity';
+        scoreBadge.style.background = '#dbeafe';
+        scoreBadge.style.color = '#1e40af';
+    } else {
+        scoreBadge.textContent = 'EXCELLENT - Original Content';
+        scoreBadge.style.background = '#d1fae5';
+        scoreBadge.style.color = '#065f46';
+    }
+    
     document.getElementById('progBar').style.width         = Math.min(score, 100) + '%';
     document.getElementById('progBar').style.background    = color;
     document.getElementById('statWords').textContent       = data.word_count || 0;
@@ -628,11 +655,67 @@ function renderCheckResult(text, data) {
     scoreBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// ── Render rewritten text ───────────────────────────────────────────────────
-function renderRewritten(text) {
+// ── Render rewritten text with highlighting ────────────────────────────────
+function renderRewritten(data) {
     setRightPanelMode('rewritten');
-    // Display as clean readable text with green tint
-    highlightArea.innerHTML = `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px;font-size:14px;line-height:1.8;color:#1f2937;white-space:pre-wrap;word-wrap:break-word;">${escHtml(text)}</div>`;
+    
+    const rewritten = data.rewritten || '';
+    const original = data.original || '';
+    const changes = data.changes || [];
+    const replacementRate = data.replacement_rate || 0;
+    
+    // Create map of position -> change
+    const changeMap = {};
+    changes.forEach(c => {
+        changeMap[c.position] = c;
+    });
+    
+    // Split text into words (flatten paragraphs for position tracking)
+    const rewrittenWords = rewritten.replace(/\n/g, ' ').split(' ');
+    
+    // Build HTML with paragraph preservation
+    let html = '<div style="font-size:14px;line-height:2.2;color:#1f2937;white-space:pre-wrap;word-wrap:break-word;">';
+    
+    // Split rewritten text by paragraphs
+    const paragraphs = rewritten.split('\n');
+    let wordIndex = 0;
+    
+    paragraphs.forEach((para, paraIndex) => {
+        if (para.trim()) {
+            const paraWords = para.split(' ');
+            
+            paraWords.forEach((word, i) => {
+                if (changeMap[wordIndex]) {
+                    // Show only the new word in green (no strikethrough)
+                    html += `<span style="background:#d1fae5;color:#065f46;border-radius:3px;padding:2px 5px;font-weight:600;">${escHtml(word)}</span>`;
+                } else {
+                    html += escHtml(word);
+                }
+                
+                // Add space between words (except last word)
+                if (i < paraWords.length - 1) {
+                    html += ' ';
+                }
+                
+                wordIndex++;
+            });
+            
+            // Add paragraph break (except for last paragraph)
+            if (paraIndex < paragraphs.length - 1) {
+                html += '\n\n';
+            }
+        } else if (paraIndex < paragraphs.length - 1) {
+            // Empty paragraph - preserve the line break
+            html += '\n';
+        }
+    });
+    
+    html += '</div>';
+    html += `<div style="margin-top:16px;padding:12px;background:#f0fdf4;border-left:4px solid #10b981;border-radius:6px;font-size:13px;color:#065f46;">`;
+    html += `<strong><i class="fas fa-check-circle"></i> ${replacementRate}% of words replaced</strong> — Text successfully rewritten`;
+    html += `</div>`;
+    
+    highlightArea.innerHTML = html;
     scoreBar.classList.remove('show');
     sourcesWrap.classList.remove('show');
 }
@@ -689,6 +772,14 @@ function reCheckRewritten() {
 
 function escHtml(str) {
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+
+<script>
+if (!window.plagiarismCheckRoutes) {
+    window.plagiarismCheckRoutes = {
+        recentAjax: '{{ route('plagiarism.recent.ajax') }}'
+    };
 }
 </script>
 

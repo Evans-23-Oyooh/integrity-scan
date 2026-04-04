@@ -1,0 +1,67 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                  PLAGIARISM REWRITE FIX - QUICK START                      ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+PROBLEM FIXED:
+  ❌ Rewrite button was showing original text instead of rewritten content
+  ✅ Now properly rewrites plagiarized text using AI
+
+WHAT YOU NEED TO DO:
+
+1. START THE PYTHON SERVICE
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   
+   Double-click this file:
+   → START_AI_SERVICE.bat
+   
+   Wait for it to say:
+   → "Uvicorn running on http://0.0.0.0:8001"
+   
+   (First run takes 2-3 minutes to download AI models)
+
+2. TEST THE SERVICE
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   
+   Visit: http://localhost:8001/health
+   
+   You should see: {"status": "ok", ...}
+
+3. USE PLAGIARISM CHECKER
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   
+   Go to: http://127.0.0.1:8000/plagiarism-check
+   
+   • Paste your text
+   • Click "Check for Plagiarism"
+   • Click "Rewrite Text" or "Humanize Text"
+   • See the rewritten content!
+
+FEATURES NOW WORKING:
+  ✅ Plagiarism Detection
+  ✅ Plagiarism Rewriting (Paraphrase)
+  ✅ AI Humanization
+  ✅ Text Summarization
+  ✅ Sentiment Analysis
+  ✅ AI Detection
+  ✅ Text Statistics
+
+KEEP SERVICE RUNNING:
+  • Don't close the Python service window
+  • Minimize it to system tray
+  • It will keep running in background
+
+TROUBLESHOOTING:
+  • Service won't start? → Check if Python 3.8+ is installed
+  • Port 8001 in use? → Close other services using that port
+  • Still showing original text? → Restart both services
+  • Models downloading slowly? → This is normal, wait 2-3 minutes
+
+DOCUMENTATION:
+  • Full guide: PLAGIARISM_REWRITE_FIX.md
+  • Service info: PYTHON_SERVICE_START.md
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Ready? Start with: START_AI_SERVICE.bat
+
+═══════════════════════════════════════════════════════════════════════════════

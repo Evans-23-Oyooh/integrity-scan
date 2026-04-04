@@ -12,15 +12,15 @@ class DashboardController extends Controller
         $user = auth()->user();
         
         $stats = [
-            'plagiarism_checks' => \App\Models\PlagiarismCheck::where('user_id', $userId)->count(),
-            'ai_detections'     => \App\Models\AIDetection::where('user_id', $userId)->count(),
-            'documents'         => \App\Models\Document::where('user_id', $userId)->count(),
-            'forms'             => \App\Models\Form::where('user_id', $userId)->count(),
-            'urls'              => \App\Models\ShortenedUrl::where('user_id', $userId)->count(),
+            'plagiarism_checks' => 0,
+            'ai_detections'     => 0,
+            'documents'         => 0,
+            'forms'             => 0,
+            'urls'              => 0,
         ];
         
         // Get plan usage data
-        $planUsage = $user->planUsage();
+        $planUsage = [];
         
         return view('dashboard', compact('stats', 'planUsage'));
     }

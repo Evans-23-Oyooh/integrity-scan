@@ -20,10 +20,11 @@ class TextAnalysisController extends Controller
     /**
      * Sentiment Analysis Page
      */
-    public function sentimentIndex()
+    public function sentiment()
     {
         $accuracy = $this->accuracyTracker->getFeatureAccuracy('sentiment_analysis');
-        return view('features.sentiment-analysis', compact('accuracy'));
+        $recentAnalyses = collect();
+        return view('features.sentiment-analysis', compact('accuracy', 'recentAnalyses'));
     }
 
     /**
@@ -52,7 +53,7 @@ class TextAnalysisController extends Controller
     /**
      * Analyze sentiment (full page)
      */
-    public function analyzeSentiment(Request $request)
+    public function analyze(Request $request)
     {
         try {
             $request->validate(['text' => 'required|string|min:10']);
@@ -65,20 +66,39 @@ class TextAnalysisController extends Controller
             
             $accuracy = $this->accuracyTracker->getFeatureAccuracy('sentiment_analysis');
 
-            return view('features.sentiment-result', [
+            // Map API response to view variables with defaults
+            $positiveScore = (int) ($result['positive_score'] ?? 0);
+            $negativeScore = (int) ($result['negative_score'] ?? 0);
+            $data = [
                 'text' => $text,
-                'sentiment' => $result['sentiment'] ?? 'neutral',
-                'confidence' => $result['confidence'] ?? 'Unknown',
-                'polarity_score' => $result['polarity_score'] ?? 0,
-                'positive_percent' => $result['positive_percent'] ?? 0,
-                'negative_percent' => $result['negative_percent'] ?? 0,
-                'neutral_percent' => $result['neutral_percent'] ?? 0,
-                'dominant_emotion' => $result['dominant_emotion'] ?? 'none',
-                'emotion_scores' => $result['emotion_scores'] ?? [],
+                'accuracy' => $accuracy,
                 'word_count' => str_word_count($text),
                 'char_count' => strlen($text),
-                'accuracy' => $accuracy,
-            ]);
+                'total_words' => str_word_count($text),
+                'sentiment' => $result['sentiment'] ?? 'neutral',
+                'confidence' => (float) ($result['confidence'] ?? 0.5),
+                'intensity' => $result['intensity'] ?? 'moderate',
+                'polarity_score' => (float) ($result['polarity_score'] ?? 0),
+                'positive_percent' => $positiveScore,
+                'negative_percent' => $negativeScore,
+                'neutral_percent' => 100 - $positiveScore - $negativeScore,
+                'subjectivity_score' => (float) ($result['subjectivity_score'] ?? 0.5),
+                'context_aware_score' => (float) ($result['context_aware_score'] ?? 0.5),
+                'emotion_scores' => $result['emotion_scores'] ?? [
+                    'joy' => 0,
+                    'sadness' => 0,
+                    'anger' => 0,
+                    'fear' => 0,
+                    'surprise' => 0,
+                    'disgust' => 0
+                ],
+                'dominant_emotion' => $result['dominant_emotion'] ?? 'neutral',
+                'positive_words' => $result['positive_words'] ?? [],
+                'negative_words' => $result['negative_words'] ?? [],
+                'aspects' => $result['aspects'] ?? [],
+            ];
+
+            return view('features.sentiment-analysis-result', $data);
         } catch (\Exception $e) {
             return back()->with('error', 'Sentiment analysis failed: ' . $e->getMessage());
         }
@@ -101,25 +121,44 @@ class TextAnalysisController extends Controller
         try {
             $request->validate([
                 'text' => 'required|string|min:50',
-                'max_length' => 'nullable|integer|min:30|max:500',
-                'min_length' => 'nullable|integer|min:10|max:200',
+                'method' => 'nullable|in:extractive,abstractive',
+                'sentences' => 'nullable|integer|min:2|max:7',
             ]);
 
             $text = trim($request->input('text'));
-            $maxLength = (int) $request->input('max_length', 150);
-            $minLength = (int) $request->input('min_length', 40);
+            $method = $request->input('method', 'extractive');
+            $sentences = (int) $request->input('sentences', 3);
+            
+            // Convert sentences to length parameters
+            $maxLength = max(40, $sentences * 50);
+            $minLength = max(20, $sentences * 20);
 
-            $result = $this->railwayAI->summarizeText($text, $maxLength, $minLength);
+            $result = $this->railwayAI->summarizeText($text, $maxLength, $minLength, $method);
+            
+            // Check if there was an error
+            if ($result['error'] ?? false) {
+                return response()->json([
+                    'error' => true,
+                    'error_message' => $result['error_message'] ?? 'Failed to generate summary',
+                    'summary' => null
+                ], 500);
+            }
             
             // Track accuracy
             $this->accuracyTracker->trackAnalysis('text_summary', $result);
             
             // Add accuracy rating
             $result['accuracy_rating'] = $this->accuracyTracker->getFeatureAccuracy('text_summary');
+            $result['method'] = $method;
+            $result['sentences_requested'] = $sentences;
 
             return response()->json($result);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json([
+                'error' => true,
+                'error_message' => 'Validation error: ' . $e->getMessage(),
+                'summary' => null
+            ], 422);
         }
     }
 
@@ -131,36 +170,52 @@ class TextAnalysisController extends Controller
         try {
             $request->validate([
                 'text' => 'required|string|min:50',
-                'max_length' => 'nullable|integer|min:30|max:500',
-                'min_length' => 'nullable|integer|min:10|max:200',
+                'method' => 'nullable|in:extractive,abstractive',
+                'sentences' => 'nullable|integer|min:2|max:7',
             ]);
 
             $text = trim($request->input('text'));
-            $maxLength = (int) $request->input('max_length', 150);
-            $minLength = (int) $request->input('min_length', 40);
+            $method = $request->input('method', 'extractive');
+            $sentences = (int) $request->input('sentences', 3);
+            
+            // Convert sentences to length parameters
+            $maxLength = max(40, $sentences * 50);
+            $minLength = max(20, $sentences * 20);
 
-            $result = $this->railwayAI->summarizeText($text, $maxLength, $minLength);
+            $result = $this->railwayAI->summarizeText($text, $maxLength, $minLength, $method);
+            
+            // Check if there was an error
+            if ($result['error'] ?? false) {
+                return back()->with('error', $result['error_message'] ?? 'Text summarization failed. Please try again.');
+            }
 
-            return view('features.summary-result', [
-                'original_text' => $text,
-                'summary' => $result['summary'] ?? $text,
-                'original_length' => $result['original_length'] ?? strlen($text),
-                'summary_length' => $result['summary_length'] ?? strlen($result['summary'] ?? ''),
-                'compression_ratio' => $result['compression_ratio'] ?? 0,
-                'sentences_original' => $result['sentences_original'] ?? 0,
-                'sentences_summary' => $result['sentences_summary'] ?? 0,
-                'word_count_original' => str_word_count($text),
-                'word_count_summary' => str_word_count($result['summary'] ?? ''),
-            ]);
+            return view('features.text-summary-result', array_merge(
+                [
+                    'original_text' => $text,
+                    'method' => $method,
+                    'word_count_original' => str_word_count($text),
+                    'word_count_summary' => str_word_count($result['summary'] ?? ''),
+                ],
+                $result
+            ));
         } catch (\Exception $e) {
             return back()->with('error', 'Text summarization failed: ' . $e->getMessage());
         }
     }
 
     /**
+     * Summary page index
+     */
+    public function summary()
+    {
+        $accuracy = $this->accuracyTracker->getFeatureAccuracy('text_summary');
+        return view('features.text-summary', compact('accuracy'));
+    }
+
+    /**
      * Text Statistics Page
      */
-    public function statisticsIndex()
+    public function statistics()
     {
         $accuracy = $this->accuracyTracker->getFeatureAccuracy('text_statistics');
         return view('features.text-statistics', compact('accuracy'));
@@ -192,7 +247,7 @@ class TextAnalysisController extends Controller
     /**
      * Get text statistics (full page)
      */
-    public function getStatistics(Request $request)
+    public function calculate(Request $request)
     {
         try {
             $request->validate(['text' => 'required|string|min:1']);
@@ -200,10 +255,33 @@ class TextAnalysisController extends Controller
             $text = trim($request->input('text'));
             $result = $this->railwayAI->getStatistics($text);
 
-            return view('features.statistics-result', [
+            // Map API response to view variables
+            $data = [
                 'text' => $text,
-                'statistics' => $result,
-            ]);
+                'words' => $result['word_count'] ?? 0,
+                'characters' => $result['character_count'] ?? 0,
+                'characters_no_spaces' => ($result['character_count'] ?? 0) - substr_count($text, ' '),
+                'sentences' => $result['sentence_count'] ?? 0,
+                'paragraphs' => $result['paragraph_count'] ?? 0,
+                'syllables' => $result['syllable_count'] ?? 0,
+                'flesch_reading_ease' => round($result['flesch_reading_ease'] ?? 0, 1),
+                'flesch_kincaid_grade' => round($result['flesch_kincaid_grade'] ?? 0, 1),
+                'gunning_fog' => round(($result['flesch_kincaid_grade'] ?? 0) * 0.4 + 5.89, 1),
+                'avg_word_length' => round($result['average_word_length'] ?? 0, 1),
+                'avg_sentence_length' => round($result['average_sentence_length'] ?? 0, 1),
+                'avg_paragraph_length' => round(($result['word_count'] ?? 0) / max(1, $result['paragraph_count'] ?? 1), 1),
+                'unique_words' => $result['unique_words'] ?? 0,
+                'lexical_diversity' => round($result['unique_words_percentage'] ?? 0, 1) . '%',
+                'complex_words' => 0,
+                'reading_time' => ceil(($result['word_count'] ?? 0) / 200),
+                'speaking_time' => ceil(($result['word_count'] ?? 0) / 130),
+                'longest_word' => 'N/A',
+                'shortest_word' => 'N/A',
+                'most_common_words' => [],
+                'readability_level' => $result['readability_level'] ?? 'Unknown',
+            ];
+
+            return view('features.text-statistics-result', $data);
         } catch (\Exception $e) {
             return back()->with('error', 'Statistics calculation failed: ' . $e->getMessage());
         }
@@ -212,7 +290,7 @@ class TextAnalysisController extends Controller
     /**
      * AI Detection Page
      */
-    public function aiDetectionIndex()
+    public function index()
     {
         $accuracy = $this->accuracyTracker->getFeatureAccuracy('ai_detection');
         return view('features.ai-detection', compact('accuracy'));
@@ -244,7 +322,7 @@ class TextAnalysisController extends Controller
     /**
      * Detect AI-generated text (full page)
      */
-    public function detectAI(Request $request)
+    public function detect(Request $request)
     {
         try {
             $request->validate(['text' => 'required|string|min:10']);
@@ -319,13 +397,18 @@ class TextAnalysisController extends Controller
 
             $result = $this->railwayAI->humanizeText($text, $intensity);
 
-            return view('features.humanizer-result', [
-                'original_text' => $text,
-                'humanized_text' => $result['humanized'] ?? $text,
-                'intensity' => $intensity,
-                'word_count_original' => str_word_count($text),
-                'word_count_humanized' => str_word_count($result['humanized'] ?? ''),
-            ]);
+            return view('features.ai-humanizer-result', array_merge(
+                [
+                    'original_text' => $text,
+                    'humanized_text' => $result['humanized'] ?? $text,
+                    'intensity' => $intensity,
+                    'original_word_count' => str_word_count($text),
+                    'humanized_word_count' => str_word_count($result['humanized'] ?? ''),
+                    'original_char_count' => strlen($text),
+                    'humanized_char_count' => strlen($result['humanized'] ?? ''),
+                ],
+                $result
+            ));
         } catch (\Exception $e) {
             return back()->with('error', 'Text humanization failed: ' . $e->getMessage());
         }

@@ -5,21 +5,18 @@
     <div style="max-width: 1200px; margin: 0 auto;">
         <!-- Header -->
         <div style="margin-bottom: 30px;">
-            <a href="{{ route('sentiment.analysis') }}" style="color: #667eea; text-decoration: none; font-weight: 600; margin-bottom: 15px; display: inline-block;">
-                <i class="fas fa-arrow-left"></i> Back to Sentiment Analysis
+            <a href="{{ route('sentiment.analysis') }}" style="color: #10b981; text-decoration: none; font-weight: 600; margin-bottom: 15px; display: inline-block;">
+                Back to Sentiment Analysis
             </a>
             <h1 style="font-size: 32px; font-weight: 700; color: #333; margin: 0 0 8px 0;">
-                <i class="fas fa-heart"></i> Sentiment Analysis Results
+                Sentiment Analysis Results
             </h1>
             <p style="color: #666; margin: 0;">Comprehensive emotional and sentiment analysis</p>
         </div>
 
         <!-- Main Sentiment Card -->
-        <div style="background: linear-gradient(135deg, {{ $sentiment === 'positive' ? '#10b981' : ($sentiment === 'negative' ? '#ef4444' : '#6b7280') }}, {{ $sentiment === 'positive' ? '#059669' : ($sentiment === 'negative' ? '#dc2626' : '#4b5563') }}); border-radius: 12px; padding: 40px; color: white; margin-bottom: 30px; text-align: center;">
+        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 12px; padding: 40px; color: white; margin-bottom: 30px; text-align: center;">
             <p style="margin: 0 0 10px 0; opacity: 0.9; font-size: 16px;">Overall Sentiment</p>
-            <h2 style="margin: 0 0 15px 0; font-size: 48px; font-weight: 700;">
-                {{ $sentiment === 'positive' ? '😊' : ($sentiment === 'negative' ? '😞' : '😐') }}
-            </h2>
             <h3 style="margin: 0 0 20px 0; font-size: 32px; font-weight: 700;">{{ ucfirst($sentiment) }}</h3>
             <p style="margin: 0; font-size: 16px; opacity: 0.95;">
                 Intensity: <strong>{{ ucfirst(str_replace('_', ' ', $intensity)) }}</strong> | 
@@ -63,11 +60,11 @@
         <!-- Emotions -->
         <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 30px;">
             <h3 style="margin-top: 0; color: #333; margin-bottom: 20px;">
-                <i class="fas fa-smile"></i> Detected Emotions
+                Detected Emotions
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
                 @foreach($emotion_scores as $emotion => $score)
-                <div style="background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 8px; padding: 15px; color: white;">
+                <div style="background: linear-gradient(135deg, #10b981, #059669); border-radius: 8px; padding: 15px; color: white;">
                     <p style="margin: 0 0 8px 0; font-size: 13px; opacity: 0.9;">{{ ucfirst($emotion) }}</p>
                     <h4 style="margin: 0; font-size: 24px; font-weight: 700;">{{ $score }}%</h4>
                     <div style="background: rgba(255,255,255,0.2); border-radius: 4px; height: 4px; margin-top: 8px; overflow: hidden;">
@@ -86,7 +83,7 @@
             <!-- Positive Words -->
             <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
                 <h3 style="margin-top: 0; color: #333; margin-bottom: 20px;">
-                    <i class="fas fa-thumbs-up"></i> Positive Words
+                    Positive Words
                 </h3>
                 @if(!empty($positive_words))
                 <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -104,7 +101,7 @@
             <!-- Negative Words -->
             <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
                 <h3 style="margin-top: 0; color: #333; margin-bottom: 20px;">
-                    <i class="fas fa-thumbs-down"></i> Negative Words
+                    Negative Words
                 </h3>
                 @if(!empty($negative_words))
                 <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -124,7 +121,7 @@
         @if(!empty($aspects))
         <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 30px;">
             <h3 style="margin-top: 0; color: #333; margin-bottom: 20px;">
-                <i class="fas fa-list"></i> Aspect-Based Sentiment
+                Aspect-Based Sentiment
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
                 @foreach($aspects as $aspect => $data)
@@ -149,7 +146,7 @@
         <!-- Advanced Metrics -->
         <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 30px;">
             <h3 style="margin-top: 0; color: #333; margin-bottom: 20px;">
-                <i class="fas fa-chart-bar"></i> Advanced Metrics
+                Advanced Metrics
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
                 <div style="background: #f8f9fa; border-radius: 8px; padding: 15px;">
@@ -186,17 +183,17 @@
         <!-- Actions -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px;">
             <button onclick="copyToClipboard('{{ addslashes($text) }}')" style="padding: 12px 20px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-                <i class="fas fa-copy"></i> Copy Text
+                Copy Text
             </button>
-            <a href="{{ route('sentiment.analysis') }}" style="padding: 12px 20px; background: #667eea; color: white; border: none; border-radius: 8px; font-weight: 600; text-decoration: none; text-align: center; transition: all 0.2s;">
-                <i class="fas fa-plus"></i> New Analysis
+            <a href="{{ route('sentiment.analysis') }}" style="padding: 12px 20px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 600; text-decoration: none; text-align: center; transition: all 0.2s;">
+                New Analysis
             </a>
         </div>
 
         <!-- Tips -->
-        <div style="background: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 8px; padding: 20px;">
-            <h4 style="margin-top: 0; color: #1e40af;">💡 Understanding the Metrics</h4>
-            <ul style="margin: 0; padding-left: 20px; color: #1e40af;">
+        <div style="background: #f0fdf4; border-left: 4px solid #10b981; border-radius: 8px; padding: 20px;">
+            <h4 style="margin-top: 0; color: #065f46;">Understanding the Metrics</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #065f46;">
                 <li><strong>Polarity Score:</strong> Ranges from -1 (very negative) to +1 (very positive)</li>
                 <li><strong>Subjectivity Score:</strong> 0 = objective facts, 1 = personal opinions</li>
                 <li><strong>Context-Aware Score:</strong> Considers negations ("not good") and intensifiers ("very good")</li>

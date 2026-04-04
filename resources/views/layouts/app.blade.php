@@ -187,7 +187,6 @@
                     @php $ai = \App\Models\AIDetection::where('user_id', Auth::id())->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(); $aiPlan = \App\Models\SubscriptionPlan::where('slug', Auth::user()->subscription_plan ?? 'free')->value('features_access'); $aiLimit = is_array($aiPlan) ? ($aiPlan['ai_detection']['limit'] ?? 5) : 5; @endphp
                     @if($aiLimit !== -1)<span style="margin-left:auto;font-size:10px;background:{{ $ai >= $aiLimit ? '#fee2e2' : '#f3f4f6' }};color:{{ $ai >= $aiLimit ? '#dc2626' : '#9ca3af' }};padding:2px 6px;border-radius:10px;font-weight:600;">{{ $ai }}/{{ $aiLimit }}</span>@endif
                 </a>
-                <a href="{{ route('plagiarism.removal') }}" class="nav-link {{ request()->routeIs('plagiarism.removal') ? 'active' : '' }}"><i class="fas fa-magic"></i>AI Humanizer</a>
                 <a href="{{ route('text.summary') }}" class="nav-link {{ request()->routeIs('text.summary') ? 'active' : '' }}"><i class="fas fa-compress-alt"></i>Text Summary</a>
                 <a href="{{ route('sentiment.analysis') }}" class="nav-link {{ request()->routeIs('sentiment.analysis') ? 'active' : '' }}"><i class="fas fa-smile"></i>Sentiment Analysis</a>
                 <a href="{{ route('text.statistics') }}" class="nav-link {{ request()->routeIs('text.statistics') ? 'active' : '' }}"><i class="fas fa-chart-pie"></i>Text Statistics</a>

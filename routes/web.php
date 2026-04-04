@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PlagiarismController;
-use App\Http\Controllers\AIDetectionController;
+
 use App\Http\Controllers\TextAnalysisController;
 use App\Http\Controllers\URLShortenerController;
 use App\Http\Controllers\QRGeneratorController;
@@ -60,10 +60,13 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
     Route::get('/plagiarism-removal', [PlagiarismController::class, 'removal'])->name('plagiarism.removal')->middleware('feature:plagiarism_removal');
     Route::post('/plagiarism-removal', [PlagiarismController::class, 'remove'])->middleware(['throttle:20,1', 'feature:plagiarism_removal']);
     Route::post('/plagiarism-removal/ajax', [PlagiarismController::class, 'removeAjax'])->name('plagiarism.remove.ajax')->middleware(['throttle:20,1', 'feature:plagiarism_removal']);
+    Route::get('/plagiarism-check/recent/ajax', [PlagiarismController::class, 'recentAjax'])->name('plagiarism.recent.ajax')->middleware('feature:plagiarism_check');
 
     // AI Detection
-    Route::get('/ai-detection', [AIDetectionController::class, 'index'])->name('ai.detection')->middleware('feature:ai_detection');
-    Route::post('/ai-detection', [AIDetectionController::class, 'detect'])->middleware(['throttle:30,1', 'feature:ai_detection']);
+    Route::get('/ai-detection', [TextAnalysisController::class, 'index'])->name('ai.detection')->middleware('feature:ai_detection');
+    Route::post('/ai-detection', [TextAnalysisController::class, 'detect'])->middleware(['throttle:30,1', 'feature:ai_detection']);
+    Route::post('/ai-detection/ajax', [TextAnalysisController::class, 'detectAIAjax'])->name('ai.detection.ajax')->middleware(['throttle:30,1', 'feature:ai_detection']);
+    Route::get('/ai-detection/recent/ajax', function() { return response()->json(['detections' => []]); })->name('ai.detection.recent.ajax')->middleware('feature:ai_detection');
 
     // AI Humanizer
     Route::get('/ai-humanizer', [AIHumanizerController::class, 'index'])->name('humanizer.index')->middleware('feature:ai_humanizer');
@@ -74,10 +77,13 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
     // Text Analysis
     Route::get('/text-summary', [TextAnalysisController::class, 'summary'])->name('text.summary')->middleware('feature:text_summary');
     Route::post('/text-summary', [TextAnalysisController::class, 'summarize'])->middleware('feature:text_summary');
+    Route::post('/text-summary/ajax', [TextAnalysisController::class, 'summarizeAjax'])->name('text.summary.ajax')->middleware(['throttle:30,1', 'feature:text_summary']);
     Route::get('/sentiment-analysis', [TextAnalysisController::class, 'sentiment'])->name('sentiment.analysis')->middleware('feature:sentiment_analysis');
     Route::post('/sentiment-analysis', [TextAnalysisController::class, 'analyze'])->middleware('feature:sentiment_analysis');
+    Route::post('/sentiment-analysis/ajax', [TextAnalysisController::class, 'analyzeSentimentAjax'])->name('sentiment.analysis.ajax')->middleware(['throttle:30,1', 'feature:sentiment_analysis']);
     Route::get('/text-statistics', [TextAnalysisController::class, 'statistics'])->name('text.statistics')->middleware('feature:text_statistics');
     Route::post('/text-statistics', [TextAnalysisController::class, 'calculate'])->middleware('feature:text_statistics');
+    Route::post('/text-statistics/ajax', [TextAnalysisController::class, 'getStatisticsAjax'])->name('text.statistics.ajax')->middleware(['throttle:30,1', 'feature:text_statistics']);
 
     // Tools
     Route::get('/url-shortener', [URLShortenerController::class, 'index'])->name('url.shortener')->middleware('feature:url_shortener');

@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Exception;
 
 class RailwayAIService
 {
     private $baseUrl;
-    private $timeout = 30;
+    private $timeout = 30; // Reduced timeout for faster response
 
     public function __construct()
     {
@@ -95,18 +96,23 @@ class RailwayAIService
     /**
      * Summarize text
      */
-    public function summarizeText(string $text, int $maxLength = 150, int $minLength = 40): array
+    public function summarizeText(string $text, int $maxLength = 150, int $minLength = 40, string $summaryType = 'hybrid'): array
     {
         try {
             $response = Http::timeout($this->timeout)
                 ->post("{$this->baseUrl}/summarize", [
                     'text' => $text,
                     'max_length' => $maxLength,
-                    'min_length' => $minLength
+                    'min_length' => $minLength,
+                    'summary_type' => $summaryType
                 ]);
 
             if ($response->successful()) {
-                return $response->json();
+                $data = $response->json();
+                // Ensure summary is different from original text
+                if (isset($data['summary']) && $data['summary'] !== $text) {
+                    return $data;
+                }
             }
 
             Log::warning('Summarization API failed', [
@@ -115,16 +121,18 @@ class RailwayAIService
             ]);
 
             return [
-                'summary' => $text,
+                'summary' => null,
                 'compression_ratio' => 0,
-                'error' => true
+                'error' => true,
+                'error_message' => 'Summarization service is currently unavailable. Please try again later.'
             ];
         } catch (Exception $e) {
             Log::error('Summarization error', ['message' => $e->getMessage()]);
             return [
-                'summary' => $text,
+                'summary' => null,
                 'compression_ratio' => 0,
-                'error' => true
+                'error' => true,
+                'error_message' => 'Summarization service is temporarily unavailable: ' . $e->getMessage()
             ];
         }
     }
@@ -166,19 +174,34 @@ class RailwayAIService
     }
 
     /**
-     * Humanize AI-generated text
+     * Humanize AI-generated text (with Redis caching)
      */
-    public function humanizeText(string $text, string $intensity = 'moderate'): array
+    public function humanizeText(string $text, string $intensity = 'moderate', string $mode = 'standard'): array
     {
+        // Create cache key
+        $cacheKey = 'humanize:' . md5($text . $intensity . $mode);
+        
+        // Check cache first (1 hour TTL)
+        if (Cache::has($cacheKey)) {
+            Log::info('Humanize cache hit');
+            return Cache::get($cacheKey);
+        }
+        
         try {
             $response = Http::timeout($this->timeout)
                 ->post("{$this->baseUrl}/humanize", [
                     'text' => $text,
-                    'intensity' => $intensity
+                    'intensity' => $intensity,
+                    'mode' => $mode
                 ]);
 
             if ($response->successful()) {
-                return $response->json();
+                $data = $response->json();
+                if (isset($data['humanized']) && $data['humanized'] !== $text) {
+                    // Cache the result
+                    Cache::put($cacheKey, $data, 3600); // 1 hour
+                    return $data;
+                }
             }
 
             Log::warning('Humanization API failed', [
@@ -187,32 +210,50 @@ class RailwayAIService
             ]);
 
             return [
-                'humanized' => $text,
-                'error' => true
+                'humanized' => null,
+                'error' => true,
+                'error_message' => 'Humanization service is currently unavailable. Please try again later.'
             ];
         } catch (Exception $e) {
             Log::error('Humanization error', ['message' => $e->getMessage()]);
             return [
-                'humanized' => $text,
-                'error' => true
+                'humanized' => null,
+                'error' => true,
+                'error_message' => 'Humanization service is temporarily unavailable: ' . $e->getMessage()
             ];
         }
     }
 
     /**
-     * Paraphrase text to remove plagiarism
+     * Paraphrase text to remove plagiarism (with Redis caching)
      */
-    public function paraphraseText(string $text, string $intensity = 'moderate'): array
+    public function paraphraseText(string $text, string $intensity = 'moderate', string $mode = 'standard'): array
     {
+        // Create cache key
+        $cacheKey = 'paraphrase:' . md5($text . $intensity . $mode);
+        
+        // Check cache first (1 hour TTL)
+        if (Cache::has($cacheKey)) {
+            Log::info('Paraphrase cache hit', ['key' => substr($cacheKey, 0, 20)]);
+            return Cache::get($cacheKey);
+        }
+        
         try {
             $response = Http::timeout($this->timeout)
                 ->post("{$this->baseUrl}/paraphrase", [
                     'text' => $text,
-                    'intensity' => $intensity
+                    'intensity' => $intensity,
+                    'mode' => $mode
                 ]);
 
             if ($response->successful()) {
-                return $response->json();
+                $data = $response->json();
+                if (isset($data['paraphrased']) && $data['paraphrased'] !== $text) {
+                    // Cache the result
+                    Cache::put($cacheKey, $data, 3600); // 1 hour
+                    Log::info('Paraphrase cached', ['mode' => $mode]);
+                    return $data;
+                }
             }
 
             Log::warning('Paraphrase API failed', [
@@ -221,14 +262,16 @@ class RailwayAIService
             ]);
 
             return [
-                'paraphrased' => $text,
-                'error' => true
+                'paraphrased' => null,
+                'error' => true,
+                'error_message' => 'Paraphrase service is currently unavailable. Please try again later.'
             ];
         } catch (Exception $e) {
             Log::error('Paraphrase error', ['message' => $e->getMessage()]);
             return [
-                'paraphrased' => $text,
-                'error' => true
+                'paraphrased' => null,
+                'error' => true,
+                'error_message' => 'Paraphrase service is temporarily unavailable: ' . $e->getMessage()
             ];
         }
     }

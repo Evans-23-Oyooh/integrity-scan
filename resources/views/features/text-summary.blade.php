@@ -3,267 +3,320 @@
 @section('content')
 
 <style>
-    .summary-header {
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        color: white;
-        padding: 30px 24px;
-        border-radius: 12px;
-        margin-bottom: 30px;
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
-    }
-    .summary-header h1 { margin: 0 0 8px 0; font-size: 20px; font-weight: 700; }
-    .summary-header p { margin: 0; opacity: 0.95; font-size: 13px; }
-    .form-card { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 30px; }
-    .form-group { margin-bottom: 28px; }
-    .form-label { display: block; margin-bottom: 12px; font-weight: 600; color: #1a1a1a; font-size: 13px; }
-    .form-textarea { width: 100%; padding: 14px; border: 1px solid #e5e5e5; border-radius: 8px; font-size: 13px; min-height: 250px; resize: vertical; font-family: 'Segoe UI', sans-serif; }
-    .form-textarea:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1); }
-    .form-select { width: 100%; padding: 12px; border: 1px solid #e5e5e5; border-radius: 8px; font-size: 13px; background: white; cursor: pointer; }
-    .form-select:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1); }
-    .submit-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: all 0.2s; }
-    .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3); }
-    .info-box {
-        background: #f0fdf4;
-        border-left: 4px solid #10b981;
-        padding: 15px;
-        border-radius: 8px;
-        margin-bottom: 20px;
-    }
-    .info-box h4 { font-size: 14px; margin: 0 0 10px 0; color: #1a1a1a; }
-    .info-box ul { margin: 0; padding-left: 20px; font-size: 13px; color: #666; }
-    .info-box li { margin-bottom: 5px; }
-    .tab-container { display: flex; gap: 20px; margin-bottom: 30px; border-bottom: 2px solid #e5e5e5; padding-bottom: 15px; }
-    .tab-btn { padding: 12px 24px; background: none; border: none; color: #666; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; font-size: 13px; }
-    .tab-btn:hover { color: #10b981; }
-    .tab-btn.active { color: #10b981; border-bottom-color: #10b981; }
-    .upload-area { border: 2px dashed #10b981; border-radius: 10px; padding: 40px 30px; text-align: center; background: #f0fdf4; cursor: pointer; transition: all 0.2s; }
-    .upload-area:hover { background: #dcfce7; border-color: #059669; }
-    .upload-icon { font-size: 36px; color: #10b981; margin-bottom: 12px; display: block; }
-    .upload-title { color: #1a1a1a; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
-    .upload-hint { color: #666; font-size: 12px; margin: 0; }
-    .file-success { margin-top: 16px; padding: 14px; background: #dcfce7; border-radius: 8px; display: none; color: #065f46; font-size: 14px; }
-    .history-table { width: 100%; border-collapse: collapse; }
-    .history-table th { background: #f9fafb; padding: 12px; text-align: left; font-size: 12px; color: #666; font-weight: 600; border-bottom: 2px solid #e5e5e5; }
-    .history-table td { padding: 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
-    .history-table tr:hover { background: #f9fafb; }
+* { box-sizing: border-box; }
+
+.sm-header {
+    background: linear-gradient(135deg,#10b981,#059669);
+    color: white;
+    padding: 22px 28px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 16px rgba(16,185,129,.2);
+}
+.sm-header h1 { margin:0 0 3px; font-size:20px; font-weight:700; }
+.sm-header p  { margin:0; font-size:12px; opacity:.9; }
+
+.editor-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.panel {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    display: flex;
+    flex-direction: column;
+    min-height: 500px;
+}
+.panel-head {
+    padding: 12px 18px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fafafa;
+    border-radius: 12px 12px 0 0;
+    flex-shrink: 0;
+}
+.panel-head .ptitle { font-size:13px; font-weight:700; color:#111; display:flex; align-items:center; gap:7px; }
+.panel-head .pmeta  { font-size:11px; color:#9ca3af; }
+
+.input-area {
+    flex: 1;
+    width: 100%;
+    padding: 16px;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: 'Segoe UI', sans-serif;
+    line-height: 1.8;
+    resize: none;
+    color: #1f2937;
+    border-radius: 0 0 12px 12px;
+    background: white;
+}
+.input-area::placeholder { color: #c4c4c4; }
+
+.highlight-area {
+    flex: 1;
+    padding: 16px;
+    font-size: 14px;
+    font-family: 'Segoe UI', sans-serif;
+    line-height: 1.8;
+    overflow-y: auto;
+    color: #1f2937;
+    border-radius: 0 0 12px 12px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    position: relative;
+}
+.highlight-area.empty { color: #c4c4c4; font-style: italic; }
+
+.controls-bar {
+    background: white;
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+.ctrl-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .4px; }
+.ctrl-select {
+    padding: 9px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 13px;
+    background: white;
+    cursor: pointer;
+    min-width: 180px;
+}
+.ctrl-select:focus { outline: none; border-color: #10b981; }
+
+.word-pill {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    background: #f3f4f6;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+.word-pill.warn { color: #d97706; background: #fef3c7; }
+.word-pill.over { color: #dc2626; background: #fee2e2; }
+
+.btn-summarize {
+    padding: 11px 28px;
+    background: linear-gradient(135deg,#10b981,#059669);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all .2s;
+    white-space: nowrap;
+}
+.btn-summarize:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16,185,129,.35); }
+.btn-summarize:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+.loading-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,.85);
+    border-radius: 0 0 12px 12px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 10;
+}
+.loading-overlay.show { display: flex; }
+.spinner { width: 36px; height: 36px; border: 3px solid #e5e7eb; border-top-color: #10b981; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 768px) {
+    .editor-wrap { grid-template-columns: 1fr; }
+    .controls-bar { flex-direction: column; align-items: stretch; }
+    .word-pill { margin-left: 0; }
+}
 </style>
 
-<div style="max-width: 900px; margin: 0 auto; padding: 20px;">
-    <div class="summary-header">
-        <h1><i class="fas fa-file-alt" style="margin-right: 12px;"></i>Text Summarization</h1>
-        <p>Generate concise summaries from long texts using AI algorithms</p>
+<div style="width:100%;">
+
+    <div class="sm-header">
+        <div>
+            <h1><i class="fas fa-compress-alt" style="margin-right:9px;"></i>Text Summarization</h1>
+            <p>Generate concise summaries from long texts using AI</p>
+        </div>
+        <div style="font-size:12px; opacity:.9; display:flex; align-items:center; gap:6px;">
+            <i class="fas fa-circle" style="color:#4ade80; font-size:8px;"></i> Live processing
+        </div>
     </div>
 
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
-    <div class="form-card">
-        <div class="info-box">
-            <h4><i class="fas fa-info-circle"></i> Summarization Methods</h4>
-            <ul>
-                <li><strong>Extractive:</strong> Selects most important sentences from original text</li>
-                <li><strong>Bullet Points:</strong> Creates bullet-point summary of key points</li>
-                <li><strong>Abstractive:</strong> Generates simplified version with key information</li>
-            </ul>
-        </div>
-
-        <div class="tab-container">
-            <button type="button" class="tab-btn active" onclick="switchTab('text')">
-                <i class="fas fa-file-alt" style="margin-right: 8px;"></i>Paste Text
-            </button>
-            <button type="button" class="tab-btn" onclick="switchTab('file')">
-                <i class="fas fa-upload" style="margin-right: 8px;"></i>Upload File
-            </button>
-        </div>
-
-        <form method="POST" action="{{ route('text.summary') }}" enctype="multipart/form-data" id="summaryForm">
-            @csrf
-
-            <div id="text" style="display: block;">
-                <div class="form-group">
-                    <label class="form-label">Enter Text to Summarize</label>
-                    <textarea name="text" id="textDisplay" class="form-textarea" placeholder="Paste your long text here (minimum 50 characters)..."></textarea>
-                </div>
-            </div>
-
-            <div id="file" style="display: none;">
-                <div class="form-group">
-                    <div class="upload-area" id="uploadArea">
-                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
-                        <h5 class="upload-title">Click to upload or drag and drop</h5>
-                        <p class="upload-hint">TXT, PDF, DOC, DOCX files (Max 4MB)</p>
-                    </div>
-                    <input type="file" id="fileInput" name="document" accept=".txt,.pdf,.doc,.docx" style="display:none;">
-                    <div id="fileName" class="file-success">
-                        <i class="fas fa-check-circle"></i> <span id="fileNameText"></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Summarization Method</label>
-                <select name="method" class="form-select">
-                    <option value="extractive" selected>Extractive - Select key sentences</option>
-                    <option value="bullet">Bullet Points - Key points list</option>
-                    <option value="abstractive">Abstractive - Simplified rewrite</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Number of Sentences</label>
-                <select name="sentences" class="form-select">
-                    <option value="2">2 sentences - Very brief</option>
-                    <option value="3" selected>3 sentences - Short summary</option>
-                    <option value="5">5 sentences - Medium summary</option>
-                    <option value="7">7 sentences - Detailed summary</option>
-                    <option value="10">10 sentences - Comprehensive</option>
-                </select>
-            </div>
-
-            <button type="submit" class="submit-btn">
-                <i class="fas fa-compress-alt" style="margin-right: 8px;"></i>Generate Summary
-            </button>
-        </form>
-    </div>
-
-    @if($recentSummaries->count() > 0)
-    <div class="form-card">
-        <h3 style="margin: 0 0 20px 0; font-size: 16px; color: #1a1a1a;">
-            <i class="fas fa-history" style="color: #10b981;"></i> Recent Summaries
-        </h3>
-        <div style="overflow-x: auto;">
-            <table class="history-table">
-                <thead>
-                    <tr>
-                        <th>Original Text</th>
-                        <th>Compression</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($recentSummaries as $summary)
-                    <tr>
-                        <td>{{ Str::limit($summary->original_text, 60) }}</td>
-                        <td><span style="color: #10b981; font-weight: 600;">{{ $summary->compression_ratio }}%</span></td>
-                        <td>{{ $summary->created_at->diffForHumans() }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+    <div class="alert alert-danger alert-dismissible fade show" style="border-radius:10px; margin-bottom:16px;">
+        <i class="fas fa-exclamation-circle" style="margin-right:7px;"></i>{{ session('error') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
     @endif
+
+    <div class="controls-bar">
+        <div class="ctrl-group">
+            <span class="ctrl-label">Method</span>
+            <select id="method" class="ctrl-select">
+                <option value="extractive" selected>Extractive — Key sentences</option>
+                <option value="abstractive">Abstractive — Simplified rewrite</option>
+            </select>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Length</span>
+            <select id="length" class="ctrl-select">
+                <option value="2">Very Brief (2 sentences)</option>
+                <option value="3" selected>Short (3 sentences)</option>
+                <option value="5">Medium (5 sentences)</option>
+                <option value="7">Detailed (7 sentences)</option>
+            </select>
+        </div>
+        <button class="btn-summarize" id="summarizeBtn" disabled>
+            <i class="fas fa-compress-alt" id="summarizeIcon"></i>
+            <span id="summarizeLabel">Summarize</span>
+        </button>
+        <span class="word-pill" id="wordPill">0 / 5,000 words</span>
+    </div>
+
+    <div class="editor-wrap">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="ptitle"><i class="fas fa-keyboard" style="color:#6b7280;"></i> Your Text</span>
+                <span class="pmeta">Paste or type below</span>
+            </div>
+            <textarea
+                id="textInput"
+                class="input-area"
+                placeholder="Paste your long text here… The AI will create a concise summary."
+            ></textarea>
+        </div>
+
+        <div class="panel" style="position:relative;">
+            <div class="panel-head">
+                <span class="ptitle"><i class="fas fa-file-alt" style="color:#10b981;"></i> Summary</span>
+                <button id="copyBtn" onclick="copySummary()" style="display:none;padding:4px 10px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;color:#374151;">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            <div class="highlight-area empty" id="highlightArea">
+                Summary will appear here after processing…
+            </div>
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <span style="font-size:13px; color:#6b7280; font-weight:600;">Generating summary…</span>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script>
-let currentTab = 'text';
+const textInput      = document.getElementById('textInput');
+const wordPill       = document.getElementById('wordPill');
+const summarizeBtn   = document.getElementById('summarizeBtn');
+const summarizeIcon  = document.getElementById('summarizeIcon');
+const summarizeLabel = document.getElementById('summarizeLabel');
+const highlightArea  = document.getElementById('highlightArea');
+const loadingOverlay = document.getElementById('loadingOverlay');
 
-function switchTab(tab) {
-    currentTab = tab;
-    document.getElementById('text').style.display = tab === 'text' ? 'block' : 'none';
-    document.getElementById('file').style.display = tab === 'file' ? 'block' : 'none';
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    event.target.closest('.tab-btn').classList.add('active');
-    
-    if (tab === 'file') {
-        document.getElementById('textDisplay').value = '';
-        document.getElementById('textDisplay').removeAttribute('required');
-    } else {
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        document.getElementById('textDisplay').setAttribute('required', 'required');
+let summaryText = '';
+
+textInput.addEventListener('input', function () {
+    const words = this.value.trim() === '' ? [] : this.value.trim().split(/\s+/);
+    const count = words.length;
+
+    wordPill.textContent = count.toLocaleString() + ' / 5,000 words';
+    wordPill.className   = 'word-pill' + (count > 5000 ? ' over' : count > 4500 ? ' warn' : '');
+
+    const ok = count >= 50 && count <= 5000;
+    summarizeBtn.disabled = !ok;
+});
+
+summarizeBtn.addEventListener('click', async () => {
+    const text = textInput.value.trim();
+    if (!text) return;
+
+    summarizeBtn.disabled = true;
+    summarizeIcon.className = 'fas fa-spinner fa-spin';
+    summarizeLabel.textContent = 'Summarizing…';
+    loadingOverlay.classList.add('show');
+    highlightArea.classList.remove('empty');
+    highlightArea.innerHTML = '';
+    document.getElementById('copyBtn').style.display = 'none';
+
+    try {
+        const resp = await fetch('{{ route('text.summary') }}', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json', 
+                'X-CSRF-TOKEN': '{{ csrf_token() }}', 
+                'Accept': 'application/json' 
+            },
+            body: JSON.stringify({ 
+                text: text,
+                method: document.getElementById('method').value, 
+                sentences: parseInt(document.getElementById('length').value)
+            })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Server error');
+        
+        if (data.error || !data.summary) {
+            throw new Error(data.error_message || 'Failed to generate summary. Please ensure the summarization service is running.');
+        }
+        
+        summaryText = data.summary;
+        highlightArea.innerHTML = escHtml(summaryText);
+        highlightArea.classList.remove('empty');
+        document.getElementById('copyBtn').style.display = 'inline-flex';
+    } catch (err) {
+        highlightArea.classList.add('empty');
+        highlightArea.innerHTML = '<span style="color:#dc2626;">Error: ' + escHtml(err.message) + '</span>';
+    } finally {
+        loadingOverlay.classList.remove('show');
+        summarizeBtn.disabled = false;
+        summarizeIcon.className = 'fas fa-compress-alt';
+        summarizeLabel.textContent = 'Summarize';
     }
+});
+
+function copySummary() {
+    if (!summaryText) return;
+    navigator.clipboard.writeText(summaryText).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        btn.style.background = '#d1fae5';
+        btn.style.borderColor = '#6ee7b7';
+        setTimeout(() => {
+            btn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+            btn.style.background = '#f3f4f6';
+            btn.style.borderColor = '#e5e7eb';
+        }, 2000);
+    });
 }
 
-// Upload area click handler
-document.getElementById('uploadArea').addEventListener('click', function() {
-    document.getElementById('fileInput').click();
-});
-
-// Drag and drop handlers
-const uploadArea = document.getElementById('uploadArea');
-
-uploadArea.addEventListener('dragover', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    this.style.background = '#dcfce7';
-    this.style.borderColor = '#059669';
-});
-
-uploadArea.addEventListener('dragleave', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    this.style.background = '#f0fdf4';
-    this.style.borderColor = '#10b981';
-});
-
-uploadArea.addEventListener('drop', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    this.style.background = '#f0fdf4';
-    this.style.borderColor = '#10b981';
-    
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-        document.getElementById('fileInput').files = files;
-        handleFileSelect(files[0]);
-    }
-});
-
-// File input change handler
-document.getElementById('fileInput').addEventListener('change', function() {
-    if (this.files.length > 0) {
-        handleFileSelect(this.files[0]);
-    }
-});
-
-function handleFileSelect(file) {
-    const maxSize = 4 * 1024 * 1024;
-    
-    if (file.size > maxSize) {
-        alert('File size must not exceed 4MB');
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        return;
-    }
-    
-    const allowedExtensions = ['txt', 'pdf', 'doc', 'docx'];
-    const fileExtension = file.name.split('.').pop().toLowerCase();
-    
-    if (!allowedExtensions.includes(fileExtension)) {
-        alert('Please upload a valid file (TXT, PDF, DOC, or DOCX)');
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        return;
-    }
-    
-    const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-    document.getElementById('fileNameText').textContent = file.name + ' (' + sizeInMB + ' MB)';
-    document.getElementById('fileName').style.display = 'block';
+function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-
-// Form submission validation
-document.getElementById('summaryForm').addEventListener('submit', function(e) {
-    if (currentTab === 'text') {
-        const text = document.getElementById('textDisplay').value.trim();
-        if (text.length < 50) {
-            e.preventDefault();
-            alert('Please enter at least 50 characters of text.');
-            return false;
-        }
-    } else if (currentTab === 'file') {
-        const fileInput = document.getElementById('fileInput');
-        if (!fileInput.files || fileInput.files.length === 0) {
-            e.preventDefault();
-            alert('Please select a file to upload.');
-            return false;
-        }
-    }
-});
 </script>
 
 @endsection

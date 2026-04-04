@@ -285,8 +285,8 @@
             <span id="checkLabel">Detect AI Content</span>
         </button>
         <button class="btn-remove disabled" id="removeBtn">
-            <i class="fas fa-eraser" id="removeIcon"></i>
-            <span id="removeLabel">Remove AI</span>
+            <i class="fas fa-user-edit" id="removeIcon"></i>
+            <span id="removeLabel">Humanize Text</span>
         </button>
         <span class="word-pill" id="wordPill">0 / 5,000 words</span>
     </div>
@@ -351,8 +351,7 @@
     </div>
 
     {{-- Recent checks --}}
-    @if($recentDetections->count() > 0)
-    <div class="card">
+    <div class="card" id="recentDetectionsCard" style="display:none;">
         <h3 style="margin:0 0 16px; font-size:15px; font-weight:700; color:#111; display:flex; align-items:center; gap:8px;">
             <i class="fas fa-history" style="color:#10b981;"></i> Recent Detections
         </h3>
@@ -366,30 +365,11 @@
                         <th style="text-align:center;">Status</th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach($recentDetections as $detection)
-                    <tr>
-                        <td style="color:#6b7280; white-space:nowrap;">{{ $detection->created_at->format('M d, Y H:i') }}</td>
-                        <td style="color:#374151;">{{ Str::limit($detection->text, 60) }}</td>
-                        <td style="text-align:center;">
-                            <span style="font-weight:700; font-size:15px; color:{{ $detection->ai_probability > 70 ? '#dc2626' : ($detection->ai_probability > 40 ? '#f59e0b' : '#10b981') }};">
-                                {{ number_format($detection->ai_probability, 1) }}%
-                            </span>
-                        </td>
-                        <td style="text-align:center;">
-                            @if($detection->is_ai_generated)
-                                <span class="badge badge-bad"><i class="fas fa-robot"></i> AI Generated</span>
-                            @else
-                                <span class="badge badge-ok"><i class="fas fa-user"></i> Human Written</span>
-                            @endif
-                        </td>
-                    </tr>
-                    @endforeach
+                <tbody id="recentDetectionsBody">
                 </tbody>
             </table>
         </div>
     </div>
-    @endif
 
 </div>
 
@@ -409,6 +389,49 @@ const scoreBar       = document.getElementById('scoreBar');
 
 let aiFreeText = '';
 let lastAiScore = 0;
+
+window.addEventListener('load', loadRecentDetections);
+
+async function loadRecentDetections() {
+    try {
+        const resp = await fetch('{{ route('ai.detection.recent.ajax') }}', {
+            headers: { 'Accept': 'application/json' }
+        });
+        const data = await resp.json();
+        if (data.detections && data.detections.length > 0) {
+            renderRecentDetections(data.detections);
+            document.getElementById('recentDetectionsCard').style.display = 'block';
+        }
+    } catch (err) {
+        console.error('Failed to load recent detections:', err);
+    }
+}
+
+function renderRecentDetections(detections) {
+    const tbody = document.getElementById('recentDetectionsBody');
+    tbody.innerHTML = detections.map(detection => {
+        const score = parseFloat(detection.ai_probability);
+        const color = score > 70 ? '#dc2626' : (score > 40 ? '#f59e0b' : '#10b981');
+        const isAI = detection.is_ai_generated;
+        const date = new Date(detection.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return '<tr><td style="color:#6b7280; white-space:nowrap;">' + date + '</td><td style="color:#374151;">' + escHtml(detection.text.substring(0, 60)) + '</td><td style="text-align:center;"><span style="font-weight:700; font-size:15px; color:' + color + ';">' + score.toFixed(1) + '%</span></td><td style="text-align:center;">' + (isAI ? '<span class="badge badge-bad"><i class="fas fa-robot"></i> AI Generated</span>' : '<span class="badge badge-ok"><i class="fas fa-user"></i> Human Written</span>') + '</td></tr>';
+    }).join('');
+}
+
+function addDetectionToRecent(detection) {
+    const tbody = document.getElementById('recentDetectionsBody');
+    const card = document.getElementById('recentDetectionsCard');
+    const score = parseFloat(detection.ai_probability);
+    const color = score > 70 ? '#dc2626' : (score > 40 ? '#f59e0b' : '#10b981');
+    const isAI = detection.is_ai_generated;
+    const date = new Date(detection.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const row = '<tr><td style="color:#6b7280; white-space:nowrap;">' + date + '</td><td style="color:#374151;">' + escHtml(detection.text.substring(0, 60)) + '</td><td style="text-align:center;"><span style="font-weight:700; font-size:15px; color:' + color + ';">' + score.toFixed(1) + '%</span></td><td style="text-align:center;">' + (isAI ? '<span class="badge badge-bad"><i class="fas fa-robot"></i> AI Generated</span>' : '<span class="badge badge-ok"><i class="fas fa-user"></i> Human Written</span>') + '</td></tr>';
+    tbody.insertAdjacentHTML('afterbegin', row);
+    card.style.display = 'block';
+    while (tbody.children.length > 10) {
+        tbody.removeChild(tbody.lastChild);
+    }
+}
 
 // ── Word count ──────────────────────────────────────────────────────────────
 textInput.addEventListener('input', function () {
@@ -454,6 +477,12 @@ async function runCheck() {
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.message || 'Server error');
         renderCheckResult(text, data);
+        addDetectionToRecent({
+            ai_probability: data.ai_score,
+            is_ai_generated: data.is_ai_generated,
+            text: text,
+            created_at: new Date().toISOString()
+        });
     } catch (err) {
         highlightArea.classList.add('empty');
         highlightArea.innerHTML = '<span style="color:#dc2626;">Error: ' + escHtml(err.message) + '</span>';

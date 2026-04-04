@@ -109,5 +109,23 @@ class AIDetectionController extends Controller
         ]);
     }
 
+    public function recentAjax()
+    {
+        try {
+            $detections = AIDetection::where('user_id', auth()->id())
+                ->orderBy('created_at', 'desc')
+                ->take(10)
+                ->get()
+                ->map(fn($detection) => [
+                    'id' => $detection->id,
+                    'text' => $detection->text,
+                    'ai_probability' => $detection->ai_probability,
+                    'is_ai_generated' => $detection->is_ai_generated,
+                    'created_at' => $detection->created_at->toIso8601String(),
+                ]);
 
-}
+            return response()->json(['detections' => $detections]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Failed to load recent detections'], 500);
+        }
+    }

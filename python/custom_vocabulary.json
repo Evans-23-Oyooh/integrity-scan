@@ -1,0 +1,2079 @@
+{
+  "lived": [
+    "resided",
+    "dwelled",
+    "inhabited"
+  ],
+  "named": [
+    "called",
+    "designated"
+  ],
+  "struggled": [
+    "fought",
+    "battled",
+    "strived"
+  ],
+  "fallen": [
+    "collapsed",
+    "dropped"
+  ],
+  "helped": [
+    "assisted",
+    "supported",
+    "aided"
+  ],
+  "guided": [
+    "directed",
+    "led",
+    "mentored"
+  ],
+  "hurt": [
+    "wound",
+    "pain",
+    "harm",
+    "wounded",
+    "pained",
+    "harmed"
+  ],
+  "kept": [
+    "maintained",
+    "retained",
+    "preserved"
+  ],
+  "gave": [
+    "provided",
+    "offered",
+    "presented"
+  ],
+  "stopped": [
+    "halted",
+    "ceased",
+    "discontinued"
+  ],
+  "became": [
+    "turned into",
+    "transformed into"
+  ],
+  "noticed": [
+    "observed",
+    "saw",
+    "recognized"
+  ],
+  "began": [
+    "started",
+    "commenced",
+    "initiated"
+  ],
+  "worked": [
+    "labored",
+    "functioned",
+    "operated"
+  ],
+  "stayed": [
+    "remained",
+    "continued",
+    "persisted"
+  ],
+  "borrowed": [
+    "obtained",
+    "acquired"
+  ],
+  "asked": [
+    "inquired",
+    "questioned",
+    "requested"
+  ],
+  "passed": [
+    "elapsed",
+    "went by"
+  ],
+  "came": [
+    "arrived",
+    "appeared",
+    "reached"
+  ],
+  "released": [
+    "announced",
+    "published",
+    "issued"
+  ],
+  "gathered": [
+    "assembled",
+    "collected",
+    "congregated"
+  ],
+  "stood": [
+    "remained",
+    "stayed"
+  ],
+  "scored": [
+    "achieved",
+    "attained",
+    "obtained"
+  ],
+  "filled": [
+    "occupied",
+    "covered",
+    "loaded"
+  ],
+  "earned": [
+    "gained",
+    "obtained",
+    "secured"
+  ],
+  "proven": [
+    "confirmed",
+    "verified",
+    "established",
+    "shown",
+    "demonstrated"
+  ],
+  "returned": [
+    "came back",
+    "went back"
+  ],
+  "doubted": [
+    "questioned",
+    "disbelieved"
+  ],
+  "live": [
+    "reside",
+    "dwell",
+    "inhabit"
+  ],
+  "name": [
+    "call",
+    "designate"
+  ],
+  "struggle": [
+    "fight",
+    "battle",
+    "strive"
+  ],
+  "fall": [
+    "fail",
+    "drop",
+    "collapse"
+  ],
+  "help": [
+    "support",
+    "aid",
+    "assist",
+    "assistance"
+  ],
+  "guide": [
+    "direct",
+    "lead",
+    "mentor"
+  ],
+  "keep": [
+    "maintain",
+    "retain",
+    "preserve"
+  ],
+  "give": [
+    "present",
+    "provide",
+    "offer",
+    "supply"
+  ],
+  "stop": [
+    "halt",
+    "cease",
+    "discontinue"
+  ],
+  "become": [
+    "turn into",
+    "transform into"
+  ],
+  "notice": [
+    "observe",
+    "see",
+    "recognize"
+  ],
+  "begin": [
+    "start",
+    "commence",
+    "initiate"
+  ],
+  "work": [
+    "labor",
+    "task",
+    "job",
+    "function",
+    "operate",
+    "effort"
+  ],
+  "stay": [
+    "remain",
+    "continue",
+    "persist"
+  ],
+  "borrow": [
+    "obtain",
+    "acquire"
+  ],
+  "ask": [
+    "inquire",
+    "question",
+    "request"
+  ],
+  "pass": [
+    "elapse",
+    "go by"
+  ],
+  "come": [
+    "arrive",
+    "appear",
+    "reach"
+  ],
+  "release": [
+    "announce",
+    "publish",
+    "issue"
+  ],
+  "gather": [
+    "assemble",
+    "collect",
+    "congregate"
+  ],
+  "stand": [
+    "remain",
+    "stay"
+  ],
+  "score": [
+    "achieve",
+    "attain",
+    "obtain"
+  ],
+  "fill": [
+    "occupy",
+    "cover",
+    "load"
+  ],
+  "earn": [
+    "gain",
+    "obtain",
+    "secure"
+  ],
+  "prove": [
+    "demonstrate",
+    "show",
+    "establish"
+  ],
+  "return": [
+    "come back",
+    "go back"
+  ],
+  "doubt": [
+    "question",
+    "skepticism",
+    "hesitation",
+    "disbelieve",
+    "uncertainty"
+  ],
+  "think": [
+    "believe",
+    "consider",
+    "reflect"
+  ],
+  "feel": [
+    "sense",
+    "experience",
+    "perceive"
+  ],
+  "know": [
+    "understand",
+    "realize",
+    "comprehend"
+  ],
+  "understand": [
+    "comprehend",
+    "grasp",
+    "realize"
+  ],
+  "realize": [
+    "understand",
+    "recognize",
+    "perceive"
+  ],
+  "recognize": [
+    "identify",
+    "acknowledge",
+    "realize"
+  ],
+  "identify": [
+    "recognize",
+    "determine",
+    "pinpoint"
+  ],
+  "determine": [
+    "identify",
+    "establish",
+    "decide"
+  ],
+  "decide": [
+    "determine",
+    "choose",
+    "resolve"
+  ],
+  "choose": [
+    "select",
+    "pick",
+    "decide"
+  ],
+  "select": [
+    "choose",
+    "pick",
+    "opt"
+  ],
+  "pick": [
+    "choose",
+    "select",
+    "decide"
+  ],
+  "opt": [
+    "choose",
+    "select",
+    "prefer"
+  ],
+  "prefer": [
+    "choose",
+    "like",
+    "favor"
+  ],
+  "like": [
+    "enjoy",
+    "prefer",
+    "appreciate"
+  ],
+  "enjoy": [
+    "like",
+    "appreciate",
+    "relish"
+  ],
+  "appreciate": [
+    "enjoy",
+    "value",
+    "recognize"
+  ],
+  "value": [
+    "appreciate",
+    "treasure",
+    "esteem"
+  ],
+  "treasure": [
+    "value",
+    "cherish",
+    "prize"
+  ],
+  "cherish": [
+    "treasure",
+    "value",
+    "hold dear"
+  ],
+  "hold": [
+    "keep",
+    "maintain",
+    "grasp"
+  ],
+  "maintain": [
+    "preserve",
+    "keep",
+    "assert",
+    "hold",
+    "argue",
+    "contend"
+  ],
+  "preserve": [
+    "maintain",
+    "keep",
+    "protect"
+  ],
+  "protect": [
+    "preserve",
+    "defend",
+    "guard"
+  ],
+  "defend": [
+    "protect",
+    "guard",
+    "shield"
+  ],
+  "guard": [
+    "defend",
+    "protect",
+    "watch"
+  ],
+  "watch": [
+    "look",
+    "monitor",
+    "observe",
+    "guard"
+  ],
+  "monitor": [
+    "track",
+    "watch",
+    "observe"
+  ],
+  "track": [
+    "monitor",
+    "watch",
+    "trace",
+    "follow"
+  ],
+  "follow": [
+    "pursue",
+    "monitor",
+    "track",
+    "go after"
+  ],
+  "pursue": [
+    "seek",
+    "chase",
+    "track",
+    "follow"
+  ],
+  "chase": [
+    "pursue",
+    "follow",
+    "hunt"
+  ],
+  "hunt": [
+    "pursue",
+    "chase",
+    "search"
+  ],
+  "search": [
+    "seek",
+    "look",
+    "hunt"
+  ],
+  "look": [
+    "seek",
+    "scan",
+    "observe",
+    "search",
+    "browse"
+  ],
+  "seek": [
+    "pursue",
+    "look",
+    "search"
+  ],
+  "find": [
+    "uncover",
+    "discover",
+    "locate"
+  ],
+  "discover": [
+    "uncover",
+    "reveal",
+    "find"
+  ],
+  "reveal": [
+    "uncover",
+    "discover",
+    "expose"
+  ],
+  "expose": [
+    "uncover",
+    "reveal",
+    "show"
+  ],
+  "show": [
+    "reveal",
+    "display",
+    "expose"
+  ],
+  "display": [
+    "exhibit",
+    "present",
+    "show"
+  ],
+  "exhibit": [
+    "present",
+    "display",
+    "show"
+  ],
+  "present": [
+    "offering",
+    "exhibit",
+    "gift",
+    "display",
+    "offer",
+    "current"
+  ],
+  "offer": [
+    "present",
+    "give",
+    "provide"
+  ],
+  "provide": [
+    "offer",
+    "give",
+    "supply"
+  ],
+  "supply": [
+    "provide",
+    "offer",
+    "give"
+  ],
+  "receive": [
+    "get",
+    "obtain",
+    "accept"
+  ],
+  "get": [
+    "arrive",
+    "reach",
+    "receive",
+    "acquire",
+    "obtain"
+  ],
+  "obtain": [
+    "get",
+    "receive",
+    "acquire"
+  ],
+  "acquire": [
+    "obtain",
+    "get",
+    "receive"
+  ],
+  "take": [
+    "grab",
+    "seize",
+    "capture"
+  ],
+  "grab": [
+    "take",
+    "seize",
+    "grasp"
+  ],
+  "seize": [
+    "grab",
+    "take",
+    "capture"
+  ],
+  "capture": [
+    "seize",
+    "take",
+    "catch"
+  ],
+  "catch": [
+    "capture",
+    "seize",
+    "grab"
+  ],
+  "miss": [
+    "fail to catch",
+    "overlook",
+    "skip"
+  ],
+  "fail": [
+    "miss",
+    "fall short",
+    "struggle"
+  ],
+  "drop": [
+    "fall",
+    "lower",
+    "decrease"
+  ],
+  "lower": [
+    "drop",
+    "reduce",
+    "decrease"
+  ],
+  "reduce": [
+    "lower",
+    "decrease",
+    "diminish"
+  ],
+  "decrease": [
+    "reduce",
+    "lower",
+    "diminish"
+  ],
+  "diminish": [
+    "decrease",
+    "reduce",
+    "lower"
+  ],
+  "increase": [
+    "grow",
+    "expand",
+    "rise"
+  ],
+  "grow": [
+    "increase",
+    "expand",
+    "develop"
+  ],
+  "expand": [
+    "grow",
+    "increase",
+    "extend"
+  ],
+  "extend": [
+    "expand",
+    "stretch",
+    "reach"
+  ],
+  "reach": [
+    "extend",
+    "stretch",
+    "arrive"
+  ],
+  "arrive": [
+    "reach",
+    "come",
+    "get to"
+  ],
+  "go": [
+    "leave",
+    "depart",
+    "travel"
+  ],
+  "leave": [
+    "go",
+    "depart",
+    "exit"
+  ],
+  "depart": [
+    "leave",
+    "go",
+    "exit"
+  ],
+  "exit": [
+    "leave",
+    "depart",
+    "go out"
+  ],
+  "enter": [
+    "go in",
+    "come in",
+    "access"
+  ],
+  "access": [
+    "enter",
+    "reach",
+    "get to"
+  ],
+  "open": [
+    "unlock",
+    "unseal",
+    "reveal"
+  ],
+  "unlock": [
+    "open",
+    "unseal",
+    "release"
+  ],
+  "unseal": [
+    "open",
+    "unlock",
+    "reveal"
+  ],
+  "close": [
+    "shut",
+    "seal",
+    "lock"
+  ],
+  "shut": [
+    "close",
+    "seal",
+    "lock"
+  ],
+  "seal": [
+    "close",
+    "shut",
+    "secure"
+  ],
+  "lock": [
+    "seal",
+    "close",
+    "secure"
+  ],
+  "secure": [
+    "lock",
+    "seal",
+    "fasten"
+  ],
+  "fasten": [
+    "secure",
+    "lock",
+    "attach"
+  ],
+  "attach": [
+    "fasten",
+    "connect",
+    "join"
+  ],
+  "connect": [
+    "attach",
+    "link",
+    "join"
+  ],
+  "link": [
+    "connect",
+    "attach",
+    "associate"
+  ],
+  "associate": [
+    "link",
+    "connect",
+    "relate"
+  ],
+  "relate": [
+    "associate",
+    "connect",
+    "link"
+  ],
+  "break": [
+    "snap",
+    "crack",
+    "shatter"
+  ],
+  "snap": [
+    "break",
+    "crack",
+    "split"
+  ],
+  "crack": [
+    "break",
+    "snap",
+    "split"
+  ],
+  "split": [
+    "crack",
+    "break",
+    "divide"
+  ],
+  "divide": [
+    "split",
+    "separate",
+    "partition"
+  ],
+  "separate": [
+    "divide",
+    "split",
+    "part"
+  ],
+  "part": [
+    "separate",
+    "divide",
+    "split"
+  ],
+  "join": [
+    "connect",
+    "unite",
+    "combine"
+  ],
+  "unite": [
+    "join",
+    "combine",
+    "merge"
+  ],
+  "combine": [
+    "unite",
+    "join",
+    "merge"
+  ],
+  "merge": [
+    "combine",
+    "unite",
+    "blend"
+  ],
+  "blend": [
+    "merge",
+    "combine",
+    "mix"
+  ],
+  "mix": [
+    "blend",
+    "combine",
+    "stir"
+  ],
+  "stir": [
+    "mix",
+    "blend",
+    "combine"
+  ],
+  "shake": [
+    "tremble",
+    "vibrate",
+    "quiver"
+  ],
+  "tremble": [
+    "shake",
+    "quiver",
+    "shiver"
+  ],
+  "quiver": [
+    "tremble",
+    "shake",
+    "shiver"
+  ],
+  "shiver": [
+    "quiver",
+    "tremble",
+    "shake"
+  ],
+  "quake": [
+    "shake",
+    "tremble",
+    "quiver"
+  ],
+  "rock": [
+    "shake",
+    "sway",
+    "move"
+  ],
+  "sway": [
+    "rock",
+    "move",
+    "swing"
+  ],
+  "swing": [
+    "sway",
+    "rock",
+    "move"
+  ],
+  "move": [
+    "swing",
+    "sway",
+    "shift"
+  ],
+  "shift": [
+    "move",
+    "change",
+    "transfer"
+  ],
+  "transfer": [
+    "shift",
+    "move",
+    "transport"
+  ],
+  "transport": [
+    "transfer",
+    "move",
+    "carry"
+  ],
+  "carry": [
+    "transport",
+    "bear",
+    "convey"
+  ],
+  "bear": [
+    "carry",
+    "transport",
+    "endure"
+  ],
+  "convey": [
+    "carry",
+    "transport",
+    "communicate"
+  ],
+  "communicate": [
+    "convey",
+    "express",
+    "tell"
+  ],
+  "express": [
+    "communicate",
+    "convey",
+    "state"
+  ],
+  "state": [
+    "claim",
+    "assert",
+    "say",
+    "express",
+    "declare"
+  ],
+  "declare": [
+    "assert",
+    "state",
+    "announce",
+    "claim",
+    "express"
+  ],
+  "announce": [
+    "declare",
+    "state",
+    "proclaim"
+  ],
+  "proclaim": [
+    "announce",
+    "declare",
+    "state"
+  ],
+  "say": [
+    "state",
+    "declare",
+    "express"
+  ],
+  "tell": [
+    "say",
+    "state",
+    "express"
+  ],
+  "speak": [
+    "talk",
+    "converse",
+    "communicate"
+  ],
+  "talk": [
+    "speak",
+    "converse",
+    "discuss"
+  ],
+  "converse": [
+    "talk",
+    "speak",
+    "discuss"
+  ],
+  "discuss": [
+    "converse",
+    "talk",
+    "debate"
+  ],
+  "debate": [
+    "discuss",
+    "argue",
+    "dispute"
+  ],
+  "argue": [
+    "debate",
+    "dispute",
+    "contend"
+  ],
+  "dispute": [
+    "argue",
+    "debate",
+    "contest"
+  ],
+  "contend": [
+    "argue",
+    "dispute",
+    "maintain"
+  ],
+  "assert": [
+    "maintain",
+    "contend",
+    "claim"
+  ],
+  "claim": [
+    "assert",
+    "maintain",
+    "state"
+  ],
+  "read": [
+    "peruse",
+    "scan",
+    "study"
+  ],
+  "peruse": [
+    "read",
+    "scan",
+    "study"
+  ],
+  "scan": [
+    "read",
+    "peruse",
+    "browse"
+  ],
+  "browse": [
+    "scan",
+    "read",
+    "look through"
+  ],
+  "observe": [
+    "look",
+    "watch",
+    "notice"
+  ],
+  "girl": [
+    "young woman",
+    "lady",
+    "female"
+  ],
+  "village": [
+    "town",
+    "settlement",
+    "hamlet"
+  ],
+  "determination": [
+    "resolve",
+    "persistence",
+    "willpower"
+  ],
+  "dream": [
+    "goal",
+    "vision",
+    "hope",
+    "aspiration",
+    "ambition"
+  ],
+  "teacher": [
+    "instructor",
+    "educator",
+    "tutor"
+  ],
+  "encouragement": [
+    "support",
+    "motivation",
+    "inspiration"
+  ],
+  "scholarship": [
+    "grant",
+    "award",
+    "funding"
+  ],
+  "journey": [
+    "path",
+    "road",
+    "voyage"
+  ],
+  "triumph": [
+    "victory",
+    "success",
+    "achievement"
+  ],
+  "community": [
+    "society",
+    "group",
+    "population"
+  ],
+  "mother": [
+    "parent",
+    "guardian"
+  ],
+  "father": [
+    "parent",
+    "guardian"
+  ],
+  "family": [
+    "household",
+    "relatives",
+    "kin"
+  ],
+  "school": [
+    "institution",
+    "academy",
+    "educational facility"
+  ],
+  "class": [
+    "lesson",
+    "session",
+    "course"
+  ],
+  "book": [
+    "volume",
+    "text",
+    "publication"
+  ],
+  "fee": [
+    "charge",
+    "cost",
+    "payment"
+  ],
+  "student": [
+    "learner",
+    "pupil",
+    "scholar"
+  ],
+  "subject": [
+    "topic",
+    "matter",
+    "discipline"
+  ],
+  "science": [
+    "discipline",
+    "field of study"
+  ],
+  "uniform": [
+    "outfit",
+    "attire",
+    "clothing"
+  ],
+  "words": [
+    "statements",
+    "remarks",
+    "comments"
+  ],
+  "belief": [
+    "conviction",
+    "faith",
+    "trust",
+    "principle"
+  ],
+  "market": [
+    "bazaar",
+    "marketplace",
+    "trading center"
+  ],
+  "lamp": [
+    "light",
+    "fixture",
+    "illumination"
+  ],
+  "night": [
+    "evening",
+    "nighttime",
+    "darkness"
+  ],
+  "decision": [
+    "choice",
+    "resolution",
+    "determination"
+  ],
+  "future": [
+    "tomorrow",
+    "times ahead",
+    "destiny"
+  ],
+  "storm": [
+    "tempest",
+    "turmoil",
+    "hardship"
+  ],
+  "face": [
+    "confront",
+    "encounter",
+    "experience"
+  ],
+  "point": [
+    "moment",
+    "stage",
+    "turning point"
+  ],
+  "radio": [
+    "receiver",
+    "broadcast device"
+  ],
+  "heart": [
+    "core",
+    "center",
+    "spirit"
+  ],
+  "eyes": [
+    "sight",
+    "vision",
+    "gaze"
+  ],
+  "shoes": [
+    "footwear",
+    "boots"
+  ],
+  "stomach": [
+    "belly",
+    "abdomen"
+  ],
+  "mark": [
+    "score",
+    "grade",
+    "point"
+  ],
+  "county": [
+    "region",
+    "district",
+    "area"
+  ],
+  "medicine": [
+    "medical science",
+    "healthcare",
+    "treatment"
+  ],
+  "start": [
+    "beginning",
+    "commencement",
+    "opening"
+  ],
+  "beginning": [
+    "start",
+    "opening",
+    "inception"
+  ],
+  "end": [
+    "conclusion",
+    "finish",
+    "termination"
+  ],
+  "way": [
+    "direction",
+    "route",
+    "path",
+    "method"
+  ],
+  "time": [
+    "period",
+    "duration",
+    "moment"
+  ],
+  "day": [
+    "daytime",
+    "24 hours",
+    "period"
+  ],
+  "morning": [
+    "dawn",
+    "daybreak",
+    "sunrise"
+  ],
+  "evening": [
+    "dusk",
+    "twilight",
+    "nightfall"
+  ],
+  "effort": [
+    "attempt",
+    "endeavor",
+    "exertion"
+  ],
+  "challenge": [
+    "difficulty",
+    "obstacle",
+    "test"
+  ],
+  "obstacle": [
+    "barrier",
+    "hindrance",
+    "difficulty"
+  ],
+  "problem": [
+    "issue",
+    "difficulty",
+    "challenge"
+  ],
+  "solution": [
+    "answer",
+    "resolution",
+    "fix"
+  ],
+  "support": [
+    "backing",
+    "assistance",
+    "encouragement"
+  ],
+  "aid": [
+    "help",
+    "assistance",
+    "relief"
+  ],
+  "motivation": [
+    "drive",
+    "incentive",
+    "inspiration"
+  ],
+  "inspiration": [
+    "motivation",
+    "influence",
+    "idea"
+  ],
+  "idea": [
+    "thought",
+    "concept",
+    "notion"
+  ],
+  "thought": [
+    "idea",
+    "concept",
+    "reflection"
+  ],
+  "faith": [
+    "trust",
+    "belief",
+    "confidence"
+  ],
+  "confidence": [
+    "assurance",
+    "self-belief",
+    "trust"
+  ],
+  "trust": [
+    "faith",
+    "confidence",
+    "reliance"
+  ],
+  "hope": [
+    "optimism",
+    "expectation",
+    "aspiration"
+  ],
+  "optimism": [
+    "hopefulness",
+    "positivity",
+    "confidence"
+  ],
+  "pessimism": [
+    "negativity",
+    "hopelessness",
+    "doubt"
+  ],
+  "fear": [
+    "anxiety",
+    "dread",
+    "terror"
+  ],
+  "anxiety": [
+    "worry",
+    "concern",
+    "nervousness"
+  ],
+  "worry": [
+    "concern",
+    "anxiety",
+    "unease"
+  ],
+  "concern": [
+    "worry",
+    "anxiety",
+    "care"
+  ],
+  "care": [
+    "concern",
+    "attention",
+    "regard"
+  ],
+  "attention": [
+    "focus",
+    "concentration",
+    "notice"
+  ],
+  "focus": [
+    "concentration",
+    "attention",
+    "emphasis"
+  ],
+  "concentration": [
+    "focus",
+    "attention",
+    "dedication"
+  ],
+  "dedication": [
+    "commitment",
+    "devotion",
+    "determination"
+  ],
+  "commitment": [
+    "dedication",
+    "pledge",
+    "promise"
+  ],
+  "pledge": [
+    "promise",
+    "commitment",
+    "vow"
+  ],
+  "promise": [
+    "pledge",
+    "commitment",
+    "assurance"
+  ],
+  "assurance": [
+    "guarantee",
+    "promise",
+    "confidence"
+  ],
+  "guarantee": [
+    "assurance",
+    "promise",
+    "certainty"
+  ],
+  "certainty": [
+    "sureness",
+    "confidence",
+    "assurance"
+  ],
+  "sureness": [
+    "certainty",
+    "confidence",
+    "conviction"
+  ],
+  "conviction": [
+    "belief",
+    "certainty",
+    "principle"
+  ],
+  "principle": [
+    "rule",
+    "standard",
+    "belief"
+  ],
+  "rule": [
+    "regulation",
+    "law",
+    "principle"
+  ],
+  "law": [
+    "regulation",
+    "statute",
+    "rule"
+  ],
+  "regulation": [
+    "rule",
+    "law",
+    "requirement"
+  ],
+  "requirement": [
+    "necessity",
+    "need",
+    "demand"
+  ],
+  "necessity": [
+    "need",
+    "requirement",
+    "essential"
+  ],
+  "need": [
+    "necessity",
+    "requirement",
+    "want"
+  ],
+  "want": [
+    "desire",
+    "wish",
+    "need"
+  ],
+  "desire": [
+    "wish",
+    "want",
+    "longing"
+  ],
+  "wish": [
+    "desire",
+    "hope",
+    "want"
+  ],
+  "longing": [
+    "yearning",
+    "desire",
+    "craving"
+  ],
+  "yearning": [
+    "longing",
+    "desire",
+    "craving"
+  ],
+  "craving": [
+    "desire",
+    "yearning",
+    "hunger"
+  ],
+  "hunger": [
+    "appetite",
+    "craving",
+    "starvation"
+  ],
+  "appetite": [
+    "hunger",
+    "desire",
+    "inclination"
+  ],
+  "thirst": [
+    "desire",
+    "craving",
+    "need"
+  ],
+  "starvation": [
+    "hunger",
+    "deprivation",
+    "famine"
+  ],
+  "famine": [
+    "starvation",
+    "scarcity",
+    "shortage"
+  ],
+  "scarcity": [
+    "shortage",
+    "lack",
+    "deficiency"
+  ],
+  "shortage": [
+    "scarcity",
+    "lack",
+    "insufficiency"
+  ],
+  "lack": [
+    "shortage",
+    "absence",
+    "deficiency"
+  ],
+  "deficiency": [
+    "lack",
+    "shortage",
+    "insufficiency"
+  ],
+  "absence": [
+    "lack",
+    "missing",
+    "void"
+  ],
+  "void": [
+    "emptiness",
+    "absence",
+    "gap"
+  ],
+  "gap": [
+    "space",
+    "opening",
+    "void"
+  ],
+  "space": [
+    "area",
+    "room",
+    "gap"
+  ],
+  "room": [
+    "space",
+    "chamber",
+    "area"
+  ],
+  "chamber": [
+    "room",
+    "hall",
+    "space"
+  ],
+  "hall": [
+    "chamber",
+    "room",
+    "corridor"
+  ],
+  "corridor": [
+    "hallway",
+    "passage",
+    "hall"
+  ],
+  "passage": [
+    "corridor",
+    "hallway",
+    "route"
+  ],
+  "route": [
+    "path",
+    "way",
+    "course"
+  ],
+  "course": [
+    "path",
+    "route",
+    "direction"
+  ],
+  "direction": [
+    "way",
+    "course",
+    "path"
+  ],
+  "method": [
+    "way",
+    "approach",
+    "technique"
+  ],
+  "technique": [
+    "method",
+    "approach",
+    "skill"
+  ],
+  "skill": [
+    "ability",
+    "talent",
+    "expertise"
+  ],
+  "ability": [
+    "skill",
+    "capacity",
+    "talent"
+  ],
+  "talent": [
+    "ability",
+    "gift",
+    "skill"
+  ],
+  "gift": [
+    "talent",
+    "present",
+    "offering"
+  ],
+  "offering": [
+    "gift",
+    "present",
+    "contribution"
+  ],
+  "contribution": [
+    "offering",
+    "gift",
+    "donation"
+  ],
+  "donation": [
+    "contribution",
+    "gift",
+    "offering"
+  ],
+  "current": [
+    "present",
+    "existing",
+    "ongoing"
+  ],
+  "existing": [
+    "current",
+    "present",
+    "actual"
+  ],
+  "actual": [
+    "real",
+    "true",
+    "existing"
+  ],
+  "real": [
+    "actual",
+    "true",
+    "genuine"
+  ],
+  "true": [
+    "real",
+    "actual",
+    "genuine"
+  ],
+  "genuine": [
+    "real",
+    "true",
+    "authentic"
+  ],
+  "authenticated": [
+    "genuine",
+    "verified",
+    "confirmed"
+  ],
+  "verified": [
+    "confirmed",
+    "authenticated",
+    "proven"
+  ],
+  "confirmed": [
+    "verified",
+    "proven",
+    "established"
+  ],
+  "demonstrated": [
+    "proven",
+    "shown",
+    "exhibited"
+  ],
+  "shown": [
+    "demonstrated",
+    "proven",
+    "displayed"
+  ],
+  "displayed": [
+    "shown",
+    "demonstrated",
+    "exhibited"
+  ],
+  "exhibited": [
+    "displayed",
+    "shown",
+    "presented"
+  ],
+  "presented": [
+    "exhibited",
+    "displayed",
+    "shown"
+  ],
+  "offered": [
+    "presented",
+    "given",
+    "provided"
+  ],
+  "provided": [
+    "offered",
+    "given",
+    "supplied"
+  ],
+  "supplied": [
+    "provided",
+    "offered",
+    "given"
+  ],
+  "given": [
+    "provided",
+    "supplied",
+    "offered"
+  ],
+  "received": [
+    "obtained",
+    "got",
+    "acquired"
+  ],
+  "obtained": [
+    "received",
+    "got",
+    "acquired"
+  ],
+  "got": [
+    "received",
+    "obtained",
+    "acquired"
+  ],
+  "acquired": [
+    "obtained",
+    "got",
+    "received"
+  ],
+  "found": [
+    "discovered",
+    "located",
+    "found"
+  ],
+  "discovered": [
+    "found",
+    "located",
+    "uncovered"
+  ],
+  "located": [
+    "found",
+    "discovered",
+    "situated"
+  ],
+  "situated": [
+    "located",
+    "positioned",
+    "placed"
+  ],
+  "placed": [
+    "situated",
+    "positioned",
+    "located"
+  ],
+  "positioned": [
+    "placed",
+    "situated",
+    "located"
+  ],
+  "set": [
+    "placed",
+    "positioned",
+    "arranged"
+  ],
+  "arranged": [
+    "set",
+    "organized",
+    "ordered"
+  ],
+  "ordered": [
+    "arranged",
+    "organized",
+    "sorted"
+  ],
+  "sorted": [
+    "ordered",
+    "arranged",
+    "organized"
+  ],
+  "organized": [
+    "arranged",
+    "ordered",
+    "sorted"
+  ],
+  "structured": [
+    "organized",
+    "arranged",
+    "ordered"
+  ],
+  "formed": [
+    "created",
+    "made",
+    "established"
+  ],
+  "created": [
+    "formed",
+    "made",
+    "produced"
+  ],
+  "made": [
+    "created",
+    "formed",
+    "produced"
+  ],
+  "produced": [
+    "made",
+    "created",
+    "formed"
+  ],
+  "generated": [
+    "produced",
+    "created",
+    "made"
+  ],
+  "yielded": [
+    "produced",
+    "generated",
+    "created"
+  ],
+  "resulted": [
+    "yielded",
+    "produced",
+    "generated"
+  ],
+  "followed": [
+    "resulted",
+    "ensued",
+    "came after"
+  ],
+  "ensued": [
+    "followed",
+    "resulted",
+    "occurred"
+  ],
+  "occurred": [
+    "happened",
+    "took place",
+    "ensued"
+  ],
+  "happened": [
+    "occurred",
+    "took place",
+    "transpired"
+  ],
+  "took": [
+    "happened",
+    "occurred",
+    "took place"
+  ],
+  "transpired": [
+    "happened",
+    "occurred",
+    "took place"
+  ],
+  "occasion": [
+    "event",
+    "occurrence",
+    "happening"
+  ],
+  "event": [
+    "occasion",
+    "happening",
+    "incident"
+  ],
+  "incident": [
+    "event",
+    "occurrence",
+    "happening"
+  ],
+  "occurrence": [
+    "event",
+    "incident",
+    "happening"
+  ],
+  "moment": [
+    "instant",
+    "second",
+    "point in time"
+  ],
+  "instant": [
+    "moment",
+    "second",
+    "flash"
+  ],
+  "second": [
+    "instant",
+    "moment",
+    "minute"
+  ],
+  "minute": [
+    "second",
+    "instant",
+    "moment"
+  ],
+  "hour": [
+    "period",
+    "time",
+    "duration"
+  ],
+  "period": [
+    "time",
+    "duration",
+    "span"
+  ],
+  "duration": [
+    "period",
+    "time",
+    "length"
+  ],
+  "length": [
+    "duration",
+    "extent",
+    "distance"
+  ],
+  "extent": [
+    "length",
+    "degree",
+    "scope"
+  ],
+  "scope": [
+    "extent",
+    "range",
+    "degree"
+  ],
+  "range": [
+    "scope",
+    "extent",
+    "span"
+  ],
+  "span": [
+    "range",
+    "extent",
+    "period"
+  ],
+  "width": [
+    "breadth",
+    "expanse",
+    "dimension"
+  ],
+  "breadth": [
+    "width",
+    "expanse",
+    "dimension"
+  ],
+  "dimension": [
+    "size",
+    "measurement",
+    "aspect"
+  ],
+  "size": [
+    "dimension",
+    "magnitude",
+    "extent"
+  ],
+  "magnitude": [
+    "size",
+    "extent",
+    "degree"
+  ],
+  "degree": [
+    "extent",
+    "level",
+    "measure"
+  ],
+  "level": [
+    "degree",
+    "stage",
+    "height"
+  ],
+  "height": [
+    "level",
+    "altitude",
+    "elevation"
+  ],
+  "elevation": [
+    "height",
+    "altitude",
+    "level"
+  ],
+  "altitude": [
+    "height",
+    "elevation",
+    "level"
+  ],
+  "depth": [
+    "deepness",
+    "profundity",
+    "extent"
+  ],
+  "deepness": [
+    "depth",
+    "profundity",
+    "extent"
+  ],
+  "profundity": [
+    "depth",
+    "deepness",
+    "complexity"
+  ],
+  "complexity": [
+    "intricacy",
+    "complication",
+    "difficulty"
+  ],
+  "intricacy": [
+    "complexity",
+    "complication",
+    "detail"
+  ],
+  "complication": [
+    "complexity",
+    "intricacy",
+    "difficulty"
+  ],
+  "detail": [
+    "particular",
+    "element",
+    "aspect"
+  ],
+  "particular": [
+    "detail",
+    "specific",
+    "individual"
+  ],
+  "specific": [
+    "particular",
+    "exact",
+    "precise"
+  ],
+  "exact": [
+    "precise",
+    "accurate",
+    "specific"
+  ],
+  "precise": [
+    "exact",
+    "accurate",
+    "specific"
+  ],
+  "accurate": [
+    "precise",
+    "exact",
+    "correct"
+  ],
+  "correct": [
+    "accurate",
+    "precise",
+    "right"
+  ],
+  "right": [
+    "correct",
+    "accurate",
+    "proper"
+  ],
+  "proper": [
+    "correct",
+    "right",
+    "appropriate"
+  ],
+  "appropriate": [
+    "proper",
+    "suitable",
+    "fitting"
+  ],
+  "suitable": [
+    "appropriate",
+    "fitting",
+    "proper"
+  ],
+  "fitting": [
+    "appropriate",
+    "suitable",
+    "proper"
+  ],
+  "fit": [
+    "suitable",
+    "appropriate",
+    "fitting"
+  ],
+  "evans": [
+    "evance"
+  ]
+}

@@ -1,69 +1,27 @@
-# FastAPI & Web Server
+# Core FastAPI
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
 python-multipart==0.0.6
-python-dotenv==1.0.1
+pydantic==2.9.2
 
-# AI/ML Models - Enhanced for 100% Accuracy
-transformers==4.44.2
-torch==2.4.1
+# AI/ML Models (Compatible with Python 3.14)
+transformers==4.46.0
+torch==2.6.0
 sentence-transformers==3.1.1
 vaderSentiment==3.3.2
+sentencepiece==0.2.0
+protobuf==4.25.3
 
-# Advanced NLP & Text Analysis
-spacy==3.7.2
+# NLP Tools
 nltk==3.8.1
-textblob==0.17.1
-patternlib==0.3.0
-flair==0.13.1
+spacy==3.7.2
 
-# Ensemble & Advanced ML
-scikit-learn==1.4.1
-xgboost==2.0.3
-lightgbm==4.1.1
-
-# Advanced Plagiarism Detection
-plagiarism-checker==1.0.3
-fuzzy-string-matching==0.1.0
+# Text Processing
 fuzzywuzzy==0.18.0
-python-Levenshtein==0.23.0
-
-# Advanced Sentiment & Emotion
-huggingface-hub==0.21.4
-emotion==0.0.9
-
-# Data Validation
-pydantic==2.9.2
-pydantic-settings==2.3.1
+python-Levenshtein==0.25.0
 
 # HTTP Client
 httpx==0.27.2
-requests==2.32.3
 
-# Monitoring & Logging
-sentry-sdk==1.50.0
-python-json-logger==2.0.7
-
-# Performance
-redis==5.0.1
-cachetools==5.4.0
-
-# Security
-cryptography==43.0.0
-python-jose[cryptography]==3.3.0
-
-# Testing (optional, for CI/CD)
-pytest==7.4.4
-pytest-cov==4.1.0
-pytest-asyncio==0.23.3
-httpx-mock==0.3.1
-
-# Code Quality (optional, for CI/CD)
-black==24.1.1
-isort==5.13.2
-flake8==7.0.0
-mypy==1.8.0
-
-# Development (optional)
-ipython==8.20.0
-jupyter==1.0.0
+# Environment
+python-dotenv==1.0.1

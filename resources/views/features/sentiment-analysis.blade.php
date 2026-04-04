@@ -58,7 +58,7 @@
 
 <div style="max-width: 900px; margin: 0 auto; padding: 20px;">
     <div class="sentiment-header">
-        <h1><i class="fas fa-smile" style="margin-right: 12px;"></i>Sentiment Analysis</h1>
+        <h1>Sentiment Analysis</h1>
         <p>Analyze the emotional tone and sentiment of your text</p>
     </div>
 
@@ -71,7 +71,7 @@
 
     <div class="form-card">
         <div class="info-box">
-            <h4><i class="fas fa-info-circle"></i> What is Sentiment Analysis?</h4>
+            <h4>What is Sentiment Analysis?</h4>
             <ul>
                 <li><strong>Positive:</strong> Text expresses happiness, satisfaction, or approval</li>
                 <li><strong>Negative:</strong> Text expresses dissatisfaction, anger, or disapproval</li>
@@ -82,10 +82,10 @@
 
         <div class="tab-container">
             <button type="button" class="tab-btn active" onclick="switchTab('text')">
-                <i class="fas fa-file-alt" style="margin-right: 8px;"></i>Paste Text
+                Paste Text
             </button>
             <button type="button" class="tab-btn" onclick="switchTab('file')">
-                <i class="fas fa-upload" style="margin-right: 8px;"></i>Upload File
+                Upload File
             </button>
         </div>
 
@@ -102,19 +102,18 @@
             <div id="file" style="display: none;">
                 <div class="form-group">
                     <div class="upload-area" id="uploadArea">
-                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
                         <h5 class="upload-title">Click to upload or drag and drop</h5>
                         <p class="upload-hint">TXT, PDF, DOC, DOCX files (Max 4MB)</p>
                     </div>
                     <input type="file" id="fileInput" name="document" accept=".txt,.pdf,.doc,.docx" style="display:none;">
                     <div id="fileName" class="file-success">
-                        <i class="fas fa-check-circle"></i> <span id="fileNameText"></span>
+                        <span id="fileNameText"></span>
                     </div>
                 </div>
             </div>
 
             <button type="submit" class="submit-btn">
-                <i class="fas fa-chart-line" style="margin-right: 8px;"></i>Analyze Sentiment
+                Analyze Sentiment
             </button>
         </form>
     </div>
@@ -122,7 +121,7 @@
     @if($recentAnalyses->count() > 0)
     <div class="form-card">
         <h3 style="margin: 0 0 20px 0; font-size: 16px; color: #1a1a1a;">
-            <i class="fas fa-history" style="color: #10b981;"></i> Recent Analyses
+            Recent Analyses
         </h3>
         <div style="overflow-x: auto;">
             <table class="history-table">

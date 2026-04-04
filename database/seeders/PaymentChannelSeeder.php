@@ -13,6 +13,19 @@ class PaymentChannelSeeder extends Seeder
         PaymentChannel::truncate();
 
         PaymentChannel::create([
+            'name' => 'Paystack',
+            'slug' => 'paystack',
+            'icon' => 'fas fa-credit-card',
+            'description' => 'Accept payments via Paystack (Cards, Bank Transfer, USSD)',
+            'credentials' => [
+                'public_key' => env('PAYSTACK_PUBLIC_KEY', ''),
+                'secret_key' => env('PAYSTACK_SECRET_KEY', ''),
+            ],
+            'is_enabled' => true,
+            'sort_order' => 1,
+        ]);
+
+        PaymentChannel::create([
             'name' => 'Credit/Debit Card',
             'slug' => 'card',
             'icon' => 'fas fa-credit-card',
@@ -23,7 +36,7 @@ class PaymentChannelSeeder extends Seeder
                 'merchant_id' => '',
             ],
             'is_enabled' => false,
-            'sort_order' => 1,
+            'sort_order' => 2,
         ]);
 
         PaymentChannel::create([
@@ -37,7 +50,7 @@ class PaymentChannelSeeder extends Seeder
                 'mode' => 'sandbox',
             ],
             'is_enabled' => false,
-            'sort_order' => 2,
+            'sort_order' => 3,
         ]);
 
         PaymentChannel::create([
@@ -51,7 +64,7 @@ class PaymentChannelSeeder extends Seeder
                 'webhook_secret' => '',
             ],
             'is_enabled' => false,
-            'sort_order' => 3,
+            'sort_order' => 4,
         ]);
 
         PaymentChannel::create([
@@ -67,7 +80,7 @@ class PaymentChannelSeeder extends Seeder
                 'environment' => 'sandbox',
             ],
             'is_enabled' => false,
-            'sort_order' => 4,
+            'sort_order' => 5,
         ]);
 
         PaymentChannel::create([
@@ -83,7 +96,7 @@ class PaymentChannelSeeder extends Seeder
                 'iban' => '',
             ],
             'is_enabled' => false,
-            'sort_order' => 5,
+            'sort_order' => 6,
         ]);
     }
 }

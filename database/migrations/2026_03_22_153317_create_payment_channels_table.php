@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('icon')->nullable();
             $table->text('description')->nullable();
-            $table->json('credentials')->nullable();
+            $table->text('credentials')->nullable();
             $table->boolean('is_enabled')->default(false);
             $table->integer('sort_order')->default(0);
             $table->timestamps();
