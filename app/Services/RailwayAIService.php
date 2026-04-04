@@ -197,10 +197,25 @@ class RailwayAIService
 
             if ($response->successful()) {
                 $data = $response->json();
-                if (isset($data['humanized']) && $data['humanized'] !== $text) {
+                Log::info('Humanize API response', ['keys' => array_keys($data)]);
+                
+                // Handle different response formats
+                $humanized = $data['humanized'] ?? $data['result'] ?? $data['text'] ?? null;
+                
+                if (!empty($humanized)) {
+                    $result = [
+                        'humanized' => $humanized,
+                        'error' => false
+                    ];
+                    // Merge any additional fields from API response
+                    foreach ($data as $key => $value) {
+                        if (!isset($result[$key])) {
+                            $result[$key] = $value;
+                        }
+                    }
                     // Cache the result
-                    Cache::put($cacheKey, $data, 3600); // 1 hour
-                    return $data;
+                    Cache::put($cacheKey, $result, 3600); // 1 hour
+                    return $result;
                 }
             }
 
@@ -248,11 +263,26 @@ class RailwayAIService
 
             if ($response->successful()) {
                 $data = $response->json();
-                if (isset($data['paraphrased']) && $data['paraphrased'] !== $text) {
+                Log::info('Paraphrase API response', ['keys' => array_keys($data)]);
+                
+                // Handle different response formats
+                $paraphrased = $data['paraphrased'] ?? $data['result'] ?? $data['text'] ?? null;
+                
+                if (!empty($paraphrased)) {
+                    $result = [
+                        'paraphrased' => $paraphrased,
+                        'error' => false
+                    ];
+                    // Merge any additional fields from API response
+                    foreach ($data as $key => $value) {
+                        if (!isset($result[$key])) {
+                            $result[$key] = $value;
+                        }
+                    }
                     // Cache the result
-                    Cache::put($cacheKey, $data, 3600); // 1 hour
+                    Cache::put($cacheKey, $result, 3600); // 1 hour
                     Log::info('Paraphrase cached', ['mode' => $mode]);
-                    return $data;
+                    return $result;
                 }
             }
 

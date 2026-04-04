@@ -16,7 +16,7 @@ class QRGeneratorController extends Controller
         $request->validate([
             'content'          => 'required|string|max:2048',
             'size'             => 'required|integer|min:100|max:1000',
-            'type'             => 'required|in:url,text,email,phone,sms,wifi,vcard,location,whatsapp,instagram,twitter',
+            'type'             => 'required|in:url,text,email,phone,sms,wifi,vcard,location,mpesa,whatsapp,instagram,twitter',
             'fg_color'         => 'nullable|regex:/^[0-9A-Fa-f]{6}$/',
             'bg_color'         => 'nullable|regex:/^[0-9A-Fa-f]{6}$/',
             'error_correction' => 'nullable|in:L,M,Q,H',
@@ -77,6 +77,7 @@ class QRGeneratorController extends Controller
             'wifi' => $this->formatWifi($request),
             'vcard' => $this->formatVcard($request),
             'location' => $this->formatLocation($content, $request),
+            'mpesa' => $this->formatMpesa($content, $request),
             'whatsapp' => 'https://wa.me/' . preg_replace('/[^0-9]/', '', $content),
             'instagram' => 'https://instagram.com/' . ltrim($content, '@'),
             'twitter' => 'https://twitter.com/' . ltrim($content, '@'),
@@ -120,27 +121,6 @@ class QRGeneratorController extends Controller
         return "WIFI:T:{$security};S:{$ssid};P:{$password};H:{$hidden};;";
     }
 
-    private function formatVcard(Request $request): string
-    {
-        $name    = $request->input('vcard_name', '');
-        $phone   = $request->input('vcard_phone', '');
-        $email   = $request->input('vcard_email', '');
-        $org     = $request->input('vcard_organization', '');
-        $title   = $request->input('vcard_title', '');
-        $website = $request->input('vcard_website', '');
-        $address = $request->input('vcard_address', '');
-
-        $vcard  = "BEGIN:VCARD\nVERSION:3.0\nFN:{$name}\n";
-        if ($phone)   $vcard .= "TEL:{$phone}\n";
-        if ($email)   $vcard .= "EMAIL:{$email}\n";
-        if ($org)     $vcard .= "ORG:{$org}\n";
-        if ($title)   $vcard .= "TITLE:{$title}\n";
-        if ($website) $vcard .= "URL:{$website}\n";
-        if ($address) $vcard .= "ADR:;;{$address};;;;\n";
-        $vcard .= "END:VCARD";
-        return $vcard;
-    }
-
     private function formatLocation(string $content, Request $request): string
     {
         $lat = $request->input('lat', '');
@@ -149,5 +129,46 @@ class QRGeneratorController extends Controller
             return "geo:{$lat},{$lng}";
         }
         return "geo:{$content}";
+    }
+
+    private function formatMpesa(string $content, Request $request): string
+    {
+        $till = preg_replace('/[^0-9]/', '', $content);
+        if (!$till) {
+            return 'https://example.com';
+        }
+        
+        $amount = $request->input('mpesa_amount', '');
+        $ref = $request->input('mpesa_ref', '');
+        
+        // Generate a URL that will trigger M-Pesa STK Push
+        // Format: /mpesa/{till}?amount={amount}&ref={reference}
+        $url = route('mpesa.qr', ['till' => $till]);
+        
+        if ($amount) {
+            $cleanAmount = preg_replace('/[^0-9]/', '', $amount);
+            $url .= '?amount=' . $cleanAmount;
+        }
+        
+        if ($ref) {
+            $cleanRef = substr(preg_replace('/[^a-zA-Z0-9]/', '', $ref), 0, 20);
+            $url .= (strpos($url, '?') ? '&' : '?') . 'ref=' . $cleanRef;
+        }
+        
+        return $url;
+    }
+
+    public function handleMpesaQR(Request $request, $till)
+    {
+        $till = preg_replace('/[^0-9]/', '', $till);
+        $amount = $request->input('amount', '');
+        $ref = $request->input('ref', '');
+        
+        // Return a page that triggers M-Pesa STK Push
+        return view('features.mpesa-qr-handler', [
+            'till' => $till,
+            'amount' => $amount,
+            'ref' => $ref,
+        ]);
     }
 }

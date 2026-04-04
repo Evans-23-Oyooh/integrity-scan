@@ -102,6 +102,7 @@
                             ['wifi','fa-wifi','WiFi'],
                             ['vcard','fa-address-card','vCard'],
                             ['location','fa-map-marker-alt','Location'],
+                            ['mpesa','fa-mobile-alt','M-Pesa'],
                             ['whatsapp','fa-whatsapp fab','WhatsApp'],
                             ['instagram','fa-instagram fab','Instagram'],
                             ['twitter','fa-twitter fab','Twitter'],
@@ -267,6 +268,24 @@
                         <div class="form-group">
                             <label class="form-label">Twitter/X Username</label>
                             <input type="text" class="form-input content-input" placeholder="username (without @)" id="twitter-content">
+                        </div>
+                    </div>
+
+                    <div id="mpesa-fields" class="dynamic-fields">
+                        <div class="form-group">
+                            <label class="form-label">M-Pesa Business Number (Till/Paybill)</label>
+                            <input type="text" class="form-input content-input" placeholder="123456" id="mpesa-till" maxlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Amount (KES) - Optional</label>
+                            <input type="number" class="form-input" placeholder="1000" id="mpesa-amount" min="1" max="999999">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Reference/Description - Optional</label>
+                            <input type="text" class="form-input" placeholder="Payment for services" id="mpesa-ref" maxlength="20">
+                        </div>
+                        <div style="background:#f0fdf4;border-left:4px solid #10b981;padding:12px;border-radius:6px;font-size:12px;color:#065f46;">
+                            <strong>How it works:</strong> When scanned, users will see the M-Pesa till/paybill number and can enter the amount and PIN to complete payment.
                         </div>
                     </div>
                 </div>
@@ -456,6 +475,16 @@ function getActiveContent() {
             const lng = document.getElementById('location-lng')?.value.trim();
             return (lat && lng) ? lat + ',' + lng : (lat || 'location');
         }
+        case 'mpesa': {
+            const till = document.getElementById('mpesa-till')?.value.trim();
+            const amount = document.getElementById('mpesa-amount')?.value.trim();
+            const ref = document.getElementById('mpesa-ref')?.value.trim();
+            if (!till) return 'mpesa';
+            let mpesaCode = till;
+            if (amount) mpesaCode += '|' + amount;
+            if (ref) mpesaCode += '|' + ref;
+            return mpesaCode;
+        }
         default: {
             const el = document.querySelector('#' + currentType + '-fields .content-input');
             return el ? el.value.trim() : '';
@@ -479,6 +508,20 @@ document.getElementById('qrForm').addEventListener('submit', function(e) {
             const lat = document.getElementById('location-content')?.value.trim();
             const lng = document.getElementById('location-lng')?.value.trim();
             value = (lat && lng) ? lat + ',' + lng : lat || '';
+            break;
+        }
+        case 'mpesa': {
+            const till = document.getElementById('mpesa-till')?.value.trim();
+            if (!till) {
+                e.preventDefault();
+                alert('Please enter M-Pesa till/paybill number.');
+                return;
+            }
+            const amount = document.getElementById('mpesa-amount')?.value.trim();
+            const ref = document.getElementById('mpesa-ref')?.value.trim();
+            value = till;
+            if (amount) value += '|' + amount;
+            if (ref) value += '|' + ref;
             break;
         }
         default: {

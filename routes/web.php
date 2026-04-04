@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\APIManagementController;
 use App\Http\Controllers\API\InternalAPIController;
 use App\Http\Controllers\AIHumanizerController;
 use App\Http\Controllers\SpeechToTextController;
+use App\Http\Controllers\APITestController;
 use App\Models\Form;
 
 Route::get('/', function () {
@@ -39,6 +40,9 @@ Route::get('/csrf-token', function () {
 // Short URL redirect (public route)
 Route::get('/s/{code}', [URLShortenerController::class, 'redirect'])->name('url.redirect');
 
+// M-Pesa QR Code handler (public route)
+Route::get('/mpesa/{till}', [QRGeneratorController::class, 'handleMpesaQR'])->name('mpesa.qr');
+
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -52,6 +56,17 @@ Route::post('/email/resend', [AuthController::class, 'resendVerificationCode'])-
 
 Route::middleware(['auth', 'two_factor'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // API Test (for development)
+    Route::get('/api-test', [APITestController::class, 'index'])->name('api.test');
+    Route::get('/api-test/health', [APITestController::class, 'testHealth'])->name('api.test.health');
+    Route::post('/api-test/ai-detection', [APITestController::class, 'testAIDetection'])->name('api.test.ai-detection');
+    Route::post('/api-test/sentiment', [APITestController::class, 'testSentiment'])->name('api.test.sentiment');
+    Route::post('/api-test/summarize', [APITestController::class, 'testSummarize'])->name('api.test.summarize');
+    Route::post('/api-test/statistics', [APITestController::class, 'testStatistics'])->name('api.test.statistics');
+    Route::post('/api-test/humanize', [APITestController::class, 'testHumanize'])->name('api.test.humanize');
+    Route::post('/api-test/paraphrase', [APITestController::class, 'testParaphrase'])->name('api.test.paraphrase');
+    Route::post('/api-test/plagiarism', [APITestController::class, 'testPlagiarism'])->name('api.test.plagiarism');
 
     // Plagiarism
     Route::get('/plagiarism-check', [PlagiarismController::class, 'index'])->name('plagiarism.check')->middleware('feature:plagiarism_check');
