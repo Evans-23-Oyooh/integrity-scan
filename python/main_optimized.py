@@ -1336,22 +1336,17 @@ CUSTOM_VOCAB = load_custom_vocabulary()
 SYNONYMS.update(CUSTOM_VOCAB)
 logger.info(f"📚 Total vocabulary: {len(SYNONYMS)} words")
 
-# Words to skip
+# Words to skip - minimal set
 SKIP_WORDS = {
     'the','a','an','and','or','but','in','on','at','to','for','of','with',
-    'by','from','as','is','was','are','were','be','been','being','have',
-    'has','had','do','does','did','will','would','should','could','may',
-    'might','can','this','that','these','those','i','you','he','she','it',
-    'we','they','them','their','my','your','his','her','its','our','also',
-    'not','no','so','if','then','than','when','where','who','which','what',
+    'by','from','as','is','was','are','were','be','been','being',
+    'i','you','he','she','it','we','they','them','my','your','his','her','its','our',
 }
 
 # Meaning-critical words
 MEANING_CRITICAL = {
     'not','no','never','neither','nor','none','nothing','nobody','nowhere',
-    'must','shall','ought','need','dare','more','less','most','least','very',
-    'too','enough','only','just','almost','nearly','quite','rather','barely',
-    'hardly','scarcely','increase','decrease','rise','fall','gain','lose',
+    'must','shall','ought','dare',
 }
 
 # Request schemas
@@ -1443,10 +1438,10 @@ def paraphrase_text(text: str, mode: str = "standard", intensity: str = "moderat
     """Paraphrase text with synonym replacement - preserves formatting."""
     # Determine replacement rate
     intensity_rate = {
-        'light': 0.50,
-        'moderate': 0.70,
-        'aggressive': 0.85
-    }.get(intensity, 0.70)
+        'light': 0.60,
+        'moderate': 0.75,
+        'aggressive': 0.90
+    }.get(intensity, 0.75)
     
     # Process entire text as one block to preserve original formatting
     result = replace_synonyms(text, intensity_rate)
@@ -1460,10 +1455,10 @@ def paraphrase_text(text: str, mode: str = "standard", intensity: str = "moderat
 def humanize_text(text: str, mode: str = "standard", intensity: str = "moderate") -> str:
     """Humanize text with higher replacement rate - preserves formatting."""
     intensity_rate = {
-        'light': 0.60,
-        'moderate': 0.75,
-        'aggressive': 0.90
-    }.get(intensity, 0.75)
+        'light': 0.65,
+        'moderate': 0.80,
+        'aggressive': 0.95
+    }.get(intensity, 0.80)
     
     # Process entire text as one block to preserve original formatting
     result = replace_synonyms(text, intensity_rate)
