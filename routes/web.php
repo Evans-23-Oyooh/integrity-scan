@@ -142,8 +142,6 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
     // Video to Audio
     Route::get('/video-converter', [VideoConverterController::class, 'index'])->name('video.converter')->middleware('feature:video_to_audio');
     Route::post('/video-converter', [VideoConverterController::class, 'convert'])->name('video.convert')->middleware('feature:video_to_audio');
-    Route::get('/video-converter/status', [VideoConverterController::class, 'status'])->name('conversion.status')->middleware('feature:video_to_audio');
-    Route::get('/video-converter/download', [VideoConverterController::class, 'download'])->name('conversion.download')->middleware('feature:video_to_audio');
 
     // Form Builder
     Route::get('/forms', [FormBuilderController::class, 'index'])->name('forms.index');

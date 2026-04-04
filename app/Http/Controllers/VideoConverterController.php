@@ -23,6 +23,9 @@ class VideoConverterController extends Controller
 
     public function convert(Request $request)
     {
+        set_time_limit(3600); // 1 hour timeout
+        ini_set('memory_limit', '512M');
+
         $request->validate([
             'video'   => 'required|file|mimes:mp4,avi,mov,mkv,webm,flv,wmv,3gp,mpeg,mpg',
             'format'  => 'required|in:mp3,wav,aac,ogg,flac,m4a',
@@ -39,100 +42,63 @@ class VideoConverterController extends Controller
         $quality = $request->input('quality', 'medium');
         $baseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
 
-        // Store uploaded file
-        $storagePath = 'conversions/uploads/' . uniqid('vid_') . '.' . $file->getClientOriginalExtension();
-        $file->storeAs('conversions/uploads', basename($storagePath), 'local');
+        // Store uploaded file temporarily
+        $tmpDir = storage_path('app/conversions/temp');
+        @mkdir($tmpDir, 0755, true);
+        
+        $tmpVideo = $tmpDir . '/' . uniqid('vid_') . '.' . $file->getClientOriginalExtension();
+        $tmpAudio = $tmpDir . '/' . uniqid('aud_') . '.' . $format;
 
-        // Create conversion job
-        $jobId = uniqid('job_');
-        $outputPath = 'conversions/outputs/' . $jobId . '.' . $format;
-
-        // Process conversion synchronously for now (can be moved to queue later)
         try {
-            $this->performConversion($storagePath, $outputPath, $format, $quality, $jobId);
-            
-            return response()->json([
-                'success' => true,
-                'job_id' => $jobId,
-                'download_url' => route('conversion.download', ['job_id' => $jobId]),
-                'message' => 'Conversion completed successfully',
-            ]);
+            // Move uploaded file
+            $file->move(dirname($tmpVideo), basename($tmpVideo));
+
+            // Build FFmpeg quality flags
+            $qualityFlags = $this->getQualityFlags($format, $quality);
+
+            // Build and execute FFmpeg command
+            $cmd = sprintf(
+                '"%s" -i "%s" -vn %s "%s" 2>&1',
+                $this->ffmpeg,
+                $tmpVideo,
+                $qualityFlags,
+                $tmpAudio
+            );
+
+            Log::info("Executing FFmpeg: {$cmd}");
+            exec($cmd, $output, $exitCode);
+
+            // Check for errors
+            if ($exitCode !== 0 || !file_exists($tmpAudio)) {
+                $errorMsg = implode(' ', array_slice($output, -5));
+                Log::error("FFmpeg failed: {$errorMsg}");
+                @unlink($tmpVideo);
+                return back()->with('error', 'Conversion failed: ' . $errorMsg);
+            }
+
+            // Prepare download
+            $mimeTypes = [
+                'mp3'  => 'audio/mpeg',
+                'wav'  => 'audio/wav',
+                'aac'  => 'audio/aac',
+                'ogg'  => 'audio/ogg',
+                'flac' => 'audio/flac',
+                'm4a'  => 'audio/mp4',
+            ];
+
+            $downloadName = $baseName . '.' . $format;
+
+            // Return file download
+            return response()->download($tmpAudio, $downloadName, [
+                'Content-Type' => $mimeTypes[$format] ?? 'audio/mpeg',
+            ])->deleteFileAfterSend(true);
+
         } catch (\Exception $e) {
-            Log::error("Conversion failed: " . $e->getMessage());
-            Storage::put('conversions/errors/' . $jobId . '.txt', $e->getMessage());
-            
-            return response()->json([
-                'success' => false,
-                'error' => $e->getMessage(),
-            ], 422);
+            Log::error("Conversion error: " . $e->getMessage());
+            @unlink($tmpVideo);
+            @unlink($tmpAudio);
+            return back()->with('error', 'Conversion failed: ' . $e->getMessage());
         }
-    }
-
-    public function status(Request $request)
-    {
-        $jobId = $request->input('job_id');
-        $format = $request->input('format', 'mp3');
-        
-        $outputPath = 'conversions/outputs/' . $jobId . '.' . $format;
-        
-        if (Storage::exists($outputPath)) {
-            return response()->json([
-                'status' => 'complete',
-                'download_url' => route('conversion.download', ['job_id' => $jobId]),
-            ]);
-        }
-
-        $errorPath = 'conversions/errors/' . $jobId . '.txt';
-        if (Storage::exists($errorPath)) {
-            return response()->json([
-                'status' => 'failed',
-                'error' => Storage::get($errorPath),
-            ]);
-        }
-
-        return response()->json([
-            'status' => 'processing',
-            'message' => 'Conversion in progress...',
-        ]);
-    }
-
-    public function download(Request $request)
-    {
-        $jobId = $request->input('job_id');
-        $format = $request->input('format', 'mp3');
-        $outputPath = 'conversions/outputs/' . $jobId . '.' . $format;
-
-        if (!Storage::exists($outputPath)) {
-            return back()->with('error', 'File not found or conversion failed');
-        }
-
-        return Storage::download($outputPath);
-    }
-
-    private function performConversion(string $inputPath, string $outputPath, string $format, string $quality, string $jobId): void
-    {
-        $inputFile = Storage::path($inputPath);
-        $outputFile = Storage::path($outputPath);
-
-        @mkdir(dirname($outputFile), 0755, true);
-
-        $qualityFlags = $this->getQualityFlags($format, $quality);
-
-        $cmd = sprintf(
-            '"%s" -i "%s" -vn %s "%s" 2>&1',
-            $this->ffmpeg,
-            $inputFile,
-            $qualityFlags,
-            $outputFile
-        );
-
-        exec($cmd, $output, $exitCode);
-
-        if ($exitCode !== 0 || !file_exists($outputFile)) {
-            throw new \Exception('FFmpeg conversion failed: ' . implode(' ', array_slice($output, -5)));
-        }
-
-        Storage::delete($inputPath);
     }
 
     private function getQualityFlags(string $format, string $quality): string
