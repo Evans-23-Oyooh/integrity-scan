@@ -1381,29 +1381,44 @@ def get_synonyms(word: str) -> List[str]:
     return SYNONYMS.get(word_lower, [])
 
 def replace_synonyms(text: str, rate: float) -> str:
-    """Replace words with synonyms - preserves original spacing."""
+    """Replace words with synonyms - deterministic target-based replacement."""
     words = text.split()
     result = []
     replacements_made = 0
-
-    for word in words:
+    
+    # Calculate target replacements
+    eligible_words = []
+    for i, word in enumerate(words):
+        word_clean = re.sub(r'[^a-zA-Z\-]', '', word)
+        word_lower = word_clean.lower()
+        
+        # Skip function words and critical meaning words
+        if word_lower in SKIP_WORDS or word_lower in MEANING_CRITICAL or len(word_clean) <= 2:
+            continue
+        
+        # Check if synonyms available
+        candidates = get_synonyms(word_lower)
+        if candidates:
+            eligible_words.append(i)
+    
+    # Calculate how many to replace
+    target_replacements = max(1, int(len(eligible_words) * rate))
+    
+    # Randomly select which eligible words to replace
+    words_to_replace = set(random.sample(eligible_words, min(target_replacements, len(eligible_words))))
+    
+    # Replace selected words
+    for i, word in enumerate(words):
+        if i not in words_to_replace:
+            result.append(word)
+            continue
+        
         word_clean = re.sub(r'[^a-zA-Z\-]', '', word)
         punctuation = re.sub(r'[a-zA-Z\-]', '', word)
         word_lower = word_clean.lower()
-
-        # Skip only essential function words and critical meaning words
-        if word_lower in SKIP_WORDS or word_lower in MEANING_CRITICAL or len(word_clean) <= 2:
-            result.append(word)
-            continue
-
-        # Get synonyms
+        
         candidates = get_synonyms(word_lower)
-        if not candidates:
-            result.append(word)
-            continue
-
-        # Replace based on rate
-        if random.random() < rate:
+        if candidates:
             synonym = candidates[0]
             
             # Preserve capitalization
@@ -1412,14 +1427,13 @@ def replace_synonyms(text: str, rate: float) -> str:
                     synonym = synonym.upper()
                 else:
                     synonym = synonym[0].upper() + synonym[1:]
-
+            
             result.append(synonym + punctuation)
             replacements_made += 1
         else:
             result.append(word)
-
-    logger.info(f"Replaced {replacements_made} words")
-    # replacements_made is an int — safe to log
+    
+    logger.info(f"Replaced {replacements_made}/{len(eligible_words)} eligible words")
     return ' '.join(result)
 
 def validate_grammar(text: str) -> str:
@@ -1437,6 +1451,10 @@ def validate_grammar(text: str) -> str:
 
 def paraphrase_text(text: str, mode: str = "standard", intensity: str = "moderate") -> str:
     """Paraphrase text with synonym replacement - preserves formatting."""
+    text = text.strip()
+    if len(text) < 10:
+        raise ValueError("Text too short for paraphrasing")
+    
     # Determine replacement rate
     intensity_rate = {
         'light': 0.60,
@@ -1455,6 +1473,10 @@ def paraphrase_text(text: str, mode: str = "standard", intensity: str = "moderat
 
 def humanize_text(text: str, mode: str = "standard", intensity: str = "moderate") -> str:
     """Humanize text with higher replacement rate - preserves formatting."""
+    text = text.strip()
+    if len(text) < 10:
+        raise ValueError("Text too short for humanizing")
+    
     intensity_rate = {
         'light': 0.65,
         'moderate': 0.80,
