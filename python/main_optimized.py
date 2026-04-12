@@ -1455,12 +1455,12 @@ def paraphrase_text(text: str, mode: str = "standard", intensity: str = "moderat
     if len(text) < 10:
         raise ValueError("Text too short for paraphrasing")
     
-    # Determine replacement rate
+    # Determine replacement rate - increased for better results
     intensity_rate = {
-        'light': 0.60,
-        'moderate': 0.75,
-        'aggressive': 0.90
-    }.get(intensity, 0.75)
+        'light': 0.70,
+        'moderate': 0.85,
+        'aggressive': 0.95
+    }.get(intensity, 0.85)
     
     # Process entire text as one block to preserve original formatting
     result = replace_synonyms(text, intensity_rate)
@@ -1477,11 +1477,12 @@ def humanize_text(text: str, mode: str = "standard", intensity: str = "moderate"
     if len(text) < 10:
         raise ValueError("Text too short for humanizing")
     
+    # Increased rates for better humanization
     intensity_rate = {
-        'light': 0.65,
-        'moderate': 0.80,
-        'aggressive': 0.95
-    }.get(intensity, 0.80)
+        'light': 0.75,
+        'moderate': 0.90,
+        'aggressive': 0.98
+    }.get(intensity, 0.90)
     
     # Process entire text as one block to preserve original formatting
     result = replace_synonyms(text, intensity_rate)
