@@ -10,11 +10,12 @@ use Exception;
 class RailwayAIService
 {
     private $baseUrl;
-    private $timeout = 30; // Reduced timeout for faster response
+    private $timeout = 90; // Increased for Render wake-up time
 
     public function __construct()
     {
         $this->baseUrl = config('services.railway.base_url', 'http://localhost:8001');
+        $this->timeout = config('services.ai_detection.timeout', 90);
     }
 
     /**

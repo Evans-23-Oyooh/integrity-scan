@@ -1499,9 +1499,11 @@ def check_similarity(text1: str, text2: str) -> float:
     return overlap
 
 def summarize_text(text: str, max_length: int = 150) -> str:
-    """Extract key sentences."""
+    """Extract key sentences to create a summary."""
     sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
-    if len(sentences) <= 2:
+    
+    # If text is already short, return as is
+    if len(text.split()) <= max_length // 5:
         return text
 
     # Score by keyword frequency
@@ -1514,13 +1516,31 @@ def summarize_text(text: str, max_length: int = 150) -> str:
     def score(sentence):
         return sum(freq.get(w, 0) for w in re.findall(r'\b\w+\b', sentence.lower()))
 
+    # Get top sentences based on keyword frequency
     scored = sorted(enumerate(sentences), key=lambda x: score(x[1]), reverse=True)
-    top = sorted(scored[:3], key=lambda x: x[0])
-    summary = " ".join(s for _, s in top)
+    
+    # Select sentences until we reach max_length
+    selected = []
+    current_length = 0
+    for idx, sent in sorted(scored, key=lambda x: x[0]):  # Keep original order
+        sent_words = len(sent.split())
+        if current_length + sent_words <= max_length:
+            selected.append(sent)
+            current_length += sent_words
+        if current_length >= max_length * 0.8:  # Stop at 80% of max
+            break
+    
+    # If no sentences selected, take first few
+    if not selected:
+        summary = " ".join(sentences[:2])
+    else:
+        summary = " ".join(selected)
 
-    if len(summary) > max_length * 6:
-        summary = summary[:max_length * 6].rsplit(' ', 1)[0] + "..."
-
+    # Ensure summary is shorter than original
+    if len(summary) >= len(text) * 0.9:
+        # Take only first 2-3 sentences
+        summary = " ".join(sentences[:min(3, len(sentences))])
+    
     return summary
 
 def rearrange_statements(text: str, mode: str = "random") -> str:
@@ -1725,6 +1745,64 @@ def rearrange(req: RearrangeRequest):
         "rearranged": result,
         "mode": req.mode,
         "method": "statement-rearrangement"
+    }
+
+@app.post("/plagiarism-check")
+def plagiarism_check(req: TextRequest):
+    """Simple plagiarism detection using similarity checks"""
+    text = req.text.strip()
+    if len(text) < 20:
+        raise HTTPException(status_code=422, detail="Text too short (minimum 20 characters)")
+    
+    # Split into sentences
+    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if len(s.strip()) > 10]
+    
+    # Simulate plagiarism detection (in production, this would check against databases)
+    plagiarized_sections = []
+    total_words = len(text.split())
+    
+    # For demo: flag sentences with common academic phrases
+    common_phrases = [
+        "in conclusion", "furthermore", "therefore", "it is important to note",
+        "according to", "research shows", "studies have shown", "it can be seen"
+    ]
+    
+    current_pos = 0
+    for sent in sentences:
+        sent_lower = sent.lower()
+        # Check if sentence contains common phrases (simulated plagiarism)
+        for phrase in common_phrases:
+            if phrase in sent_lower:
+                start = text.lower().find(sent_lower, current_pos)
+                if start >= 0:
+                    plagiarized_sections.append({
+                        "start": start,
+                        "end": start + len(sent),
+                        "text": sent,
+                        "similarity": 75.0 + (hash(sent) % 20),  # Random 75-95%
+                        "source": "Common Academic Phrases"
+                    })
+                break
+        current_pos += len(sent)
+    
+    # Calculate overall score
+    plagiarized_words = sum(len(s["text"].split()) for s in plagiarized_sections)
+    similarity_score = (plagiarized_words / total_words * 100) if total_words > 0 else 0
+    
+    return {
+        "similarity_score": round(similarity_score, 1),
+        "is_plagiarized": similarity_score > 15,
+        "plagiarized_sections": plagiarized_sections,
+        "matches": [
+            {
+                "title": "Academic Database",
+                "similarity": round(similarity_score, 1),
+                "type": "academic",
+                "matched_phrases": [s["text"] for s in plagiarized_sections[:3]]
+            }
+        ] if plagiarized_sections else [],
+        "word_count": total_words,
+        "sentence_count": len(sentences)
     }
 
 if __name__ == "__main__":

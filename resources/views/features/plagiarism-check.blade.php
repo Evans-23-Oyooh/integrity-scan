@@ -121,6 +121,137 @@
 }
 .hl-red:hover .hl-tooltip { display: block; }
 
+/* ── Auth Modal ── */
+.auth-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease;
+}
+.auth-modal-overlay.show {
+    display: flex;
+}
+.auth-modal {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    max-width: 440px;
+    width: 90%;
+    overflow: hidden;
+    animation: slideUp 0.3s ease;
+}
+.auth-modal-header {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+    padding: 24px 28px;
+    text-align: center;
+}
+.auth-modal-header i {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.95;
+}
+.auth-modal-header h3 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+}
+.auth-modal-header p {
+    margin: 0;
+    font-size: 14px;
+    opacity: 0.9;
+    line-height: 1.5;
+}
+.auth-modal-body {
+    padding: 32px 28px;
+    text-align: center;
+}
+.auth-modal-body p {
+    color: #6b7280;
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 28px;
+}
+.auth-modal-buttons {
+    display: flex;
+    gap: 12px;
+}
+.auth-modal-btn {
+    flex: 1;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.auth-modal-btn-primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+.auth-modal-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+}
+.auth-modal-btn-secondary {
+    background: #f3f4f6;
+    color: #374151;
+}
+.auth-modal-btn-secondary:hover {
+    background: #e5e7eb;
+}
+.auth-modal-divider {
+    display: flex;
+    align-items: center;
+    margin: 20px 0;
+    color: #9ca3af;
+    font-size: 13px;
+}
+.auth-modal-divider::before,
+.auth-modal-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e5e7eb;
+}
+.auth-modal-divider span {
+    padding: 0 12px;
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ── Controls bar ── */
+    border: 5px solid transparent;
+    border-top-color: #1f2937;
+}
+.hl-red:hover .hl-tooltip { display: block; }
+
 /* ── Controls bar ── */
 .controls-bar {
     background: white;
@@ -515,10 +646,23 @@ async function runCheck(textOverride) {
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
             body: JSON.stringify({ text, threshold: document.getElementById('threshold').value })
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Server error');
+        
+        let data;
+        try {
+            data = await resp.json();
+        } catch (jsonErr) {
+            const textResponse = await resp.text();
+            console.error('Response is not JSON:', textResponse);
+            throw new Error('Server returned invalid response. Check console for details.');
+        }
+        
+        if (!resp.ok) {
+            console.error('Server error:', data);
+            throw new Error(data.error || data.message || 'Server error');
+        }
         renderCheckResult(text, data);
     } catch (err) {
+        console.error('Plagiarism check error:', err);
         highlightArea.classList.add('empty');
         highlightArea.innerHTML = '<span style="color:#dc2626;">Error: ' + escHtml(err.message) + '</span>';
     } finally {
@@ -533,6 +677,13 @@ async function runCheck(textOverride) {
 removeBtn.addEventListener('click', async function () {
     const text = textInput.value.trim();
     if (!text || removeBtn.classList.contains('disabled')) return;
+
+    // Check if user is authenticated
+    @guest
+    // Show beautiful modal for guests
+    showAuthModal();
+    return;
+    @endguest
 
     currentMode = 'removed';
     const method = document.getElementById('rewriteMethod').value;
@@ -686,8 +837,12 @@ function renderRewritten(data) {
             
             paraWords.forEach((word, i) => {
                 if (changeMap[wordIndex]) {
-                    // Show only the new word in green (no strikethrough)
+                    const change = changeMap[wordIndex];
+                    // Show original word with strikethrough and new word in green
+                    html += `<span style="display:inline-block;">`;
+                    html += `<span style="text-decoration:line-through;color:#dc2626;opacity:0.7;margin-right:4px;">${escHtml(change.original)}</span>`;
                     html += `<span style="background:#d1fae5;color:#065f46;border-radius:3px;padding:2px 5px;font-weight:600;">${escHtml(word)}</span>`;
+                    html += `</span>`;
                 } else {
                     html += escHtml(word);
                 }
@@ -783,4 +938,60 @@ if (!window.plagiarismCheckRoutes) {
 }
 </script>
 
+<!-- Auth Required Modal -->
+<div class="auth-modal-overlay" id="authModal">
+    <div class="auth-modal">
+        <div class="auth-modal-header">
+            <i class="fas fa-lock"></i>
+            <h3>Account Required</h3>
+            <p>This premium feature requires a free account</p>
+        </div>
+        <div class="auth-modal-body">
+            <p>Create a free account to unlock AI-powered text rewriting and humanization features. It only takes 30 seconds!</p>
+            <div class="auth-modal-buttons">
+                <button class="auth-modal-btn auth-modal-btn-secondary" onclick="closeAuthModal()">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </button>
+                <button class="auth-modal-btn auth-modal-btn-primary" onclick="window.location.href='{{ route('register') }}'">
+                    <i class="fas fa-user-plus"></i>
+                    Sign Up Free
+                </button>
+            </div>
+            <div class="auth-modal-divider">
+                <span>Already have an account?</span>
+            </div>
+            <button class="auth-modal-btn auth-modal-btn-secondary" onclick="window.location.href='{{ route('login') }}'" style="width: 100%;">
+                <i class="fas fa-sign-in-alt"></i>
+                Login
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAuthModal() {
+    document.getElementById('authModal').classList.add('show');
+}
+
+function closeAuthModal() {
+    document.getElementById('authModal').classList.remove('show');
+}
+
+// Close modal when clicking outside
+document.getElementById('authModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeAuthModal();
+    }
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeAuthModal();
+    }
+});
+</script>
+
 @endsection
+
