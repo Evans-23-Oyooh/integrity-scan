@@ -1695,10 +1695,89 @@ def summarize(req: SummarizeRequest):
 def detect_ai(req: TextRequest):
     if len(req.text.strip()) < 10:
         raise HTTPException(status_code=422, detail="Text too short")
-    text = req.text.lower()
-    indicators = ["in conclusion", "furthermore", "therefore", "it is important"]
-    ai_score = min(100, sum(15 for p in indicators if p in text))
-    return {"ai_score": ai_score, "is_ai_generated": ai_score >= 60}
+    
+    text = req.text
+    text_lower = text.lower()
+    
+    # AI indicators with weights
+    ai_score = 0
+    
+    # 1. Formal transition words (very common in AI text)
+    formal_transitions = [
+        "furthermore", "moreover", "consequently", "therefore", "nevertheless",
+        "additionally", "subsequently", "in conclusion", "to summarize",
+        "it is important to note", "it should be emphasized", "as previously mentioned"
+    ]
+    transition_count = sum(1 for phrase in formal_transitions if phrase in text_lower)
+    ai_score += min(30, transition_count * 8)  # Max 30 points
+    
+    # 2. Formal contractions (AI rarely uses contractions)
+    formal_phrases = [
+        "do not", "cannot", "will not", "should not", "would not",
+        "could not", "is not", "are not", "was not", "were not",
+        "has not", "have not", "had not"
+    ]
+    formal_count = sum(1 for phrase in formal_phrases if phrase in text_lower)
+    ai_score += min(20, formal_count * 5)  # Max 20 points
+    
+    # 3. Repetitive sentence structure
+    sentences = [s.strip() for s in re.split(r'[.!?]+', text) if len(s.strip()) > 10]
+    if len(sentences) >= 3:
+        # Check if many sentences start similarly
+        starts = [s.split()[0].lower() if s.split() else '' for s in sentences]
+        start_repetition = len(starts) - len(set(starts))
+        ai_score += min(15, start_repetition * 3)  # Max 15 points
+    
+    # 4. Average sentence length (AI tends to be consistent)
+    if sentences:
+        avg_length = sum(len(s.split()) for s in sentences) / len(sentences)
+        if 15 <= avg_length <= 25:  # Very consistent length
+            ai_score += 10
+    
+    # 5. Passive voice indicators
+    passive_indicators = [" was ", " were ", " been ", " being "]
+    passive_count = sum(text_lower.count(ind) for ind in passive_indicators)
+    ai_score += min(10, passive_count * 2)  # Max 10 points
+    
+    # 6. Generic/vague language
+    generic_phrases = [
+        "it is", "there is", "there are", "this is", "that is",
+        "can be", "may be", "could be", "would be"
+    ]
+    generic_count = sum(1 for phrase in generic_phrases if phrase in text_lower)
+    ai_score += min(15, generic_count * 2)  # Max 15 points
+    
+    # Normalize to 0-100
+    ai_score = min(100, ai_score)
+    
+    # Determine confidence
+    if ai_score >= 80:
+        confidence = "Very High"
+    elif ai_score >= 60:
+        confidence = "High"
+    elif ai_score >= 40:
+        confidence = "Medium"
+    elif ai_score >= 20:
+        confidence = "Low"
+    else:
+        confidence = "Very Low"
+    
+    # Summary
+    if ai_score >= 70:
+        summary = "Strong indicators of AI-generated content detected"
+    elif ai_score >= 50:
+        summary = "Moderate AI patterns found"
+    elif ai_score >= 30:
+        summary = "Some AI characteristics present"
+    else:
+        summary = "Appears to be human-written"
+    
+    return {
+        "ai_score": round(ai_score, 1),
+        "is_ai_generated": ai_score >= 60,
+        "confidence": confidence,
+        "summary": summary
+    }
 
 @app.post("/sentiment")
 def sentiment(req: TextRequest):
