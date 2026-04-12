@@ -128,6 +128,12 @@ class AuthController extends Controller
                 return redirect()->intended('/admin/dashboard');
             }
 
+            // Check if user has a subscription, if not redirect to upgrade page
+            if (!$user->subscription_plan || $user->subscription_plan === 'free') {
+                return redirect()->route('upgrade')
+                    ->with('info', 'Welcome! Choose a plan to unlock all features.');
+            }
+
             return redirect()->intended('/dashboard');
         }
 

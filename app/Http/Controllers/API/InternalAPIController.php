@@ -182,4 +182,98 @@ class InternalAPIController extends Controller
             ],
         ]);
     }
+
+    /**
+     * POST /api/internal/translate
+     * Translate text to target language using Gemini API
+     */
+    public function translate(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'text' => 'required|string|min:1|max:5000',
+            'target_lang' => 'required|string|max:10',
+        ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'error' => $validator->errors()->first(),
+            ], 400);
+        }
+        
+        try {
+            $text = $request->input('text');
+            $targetLang = $request->input('target_lang');
+            
+            // Language names mapping
+            $langNames = [
+                'en' => 'English', 'es' => 'Spanish', 'fr' => 'French', 'de' => 'German',
+                'it' => 'Italian', 'pt' => 'Portuguese', 'ja' => 'Japanese', 
+                'zh' => 'Chinese (Simplified)', 'zh-TW' => 'Chinese (Traditional)', 
+                'ko' => 'Korean', 'ru' => 'Russian', 'ar' => 'Arabic',
+                'hi' => 'Hindi', 'nl' => 'Dutch', 'pl' => 'Polish', 
+                'tr' => 'Turkish', 'vi' => 'Vietnamese', 'sw' => 'Swahili', 'th' => 'Thai'
+            ];
+            
+            $targetLanguageName = $langNames[$targetLang] ?? $targetLang;
+            
+            // Use Gemini API for translation
+            $geminiApiKey = config('services.gemini.api_key');
+            
+            if (!$geminiApiKey) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Translation service not configured',
+                ], 500);
+            }
+            
+            $prompt = "Translate the following text to {$targetLanguageName}. Only provide the translation, no explanations:\n\n{$text}";
+            
+            $response = \Illuminate\Support\Facades\Http::timeout(30)->post(
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={$geminiApiKey}",
+                [
+                    'contents' => [
+                        [
+                            'parts' => [
+                                ['text' => $prompt]
+                            ]
+                        ]
+                    ],
+                    'generationConfig' => [
+                        'temperature' => 0.3,
+                        'maxOutputTokens' => 1000,
+                    ]
+                ]
+            );
+            
+            if ($response->successful()) {
+                $data = $response->json();
+                
+                if (isset($data['candidates'][0]['content']['parts'][0]['text'])) {
+                    $translatedText = trim($data['candidates'][0]['content']['parts'][0]['text']);
+                    
+                    return response()->json([
+                        'success' => true,
+                        'translated_text' => $translatedText,
+                        'source_text' => $text,
+                        'target_lang' => $targetLang,
+                        'target_lang_name' => $targetLanguageName,
+                    ]);
+                }
+            }
+            
+            return response()->json([
+                'success' => false,
+                'error' => 'Translation failed',
+            ], 500);
+            
+        } catch (\Exception $e) {
+            \Log::error('Translation error: ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'error' => 'Translation service error: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
 }

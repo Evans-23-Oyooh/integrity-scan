@@ -55,7 +55,7 @@ class PythonMLService
 
     public function detectAI(string $text): ?array
     {
-        $result = $this->call('POST', 'http://localhost:8003/detect', ['text' => $text]);
+        $result = $this->call('POST', "{$this->pythonBase}/detect-ai", ['text' => $text]);
         if (!$result) return null;
 
         return [

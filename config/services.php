@@ -39,4 +39,8 @@ return [
         'enabled' => true,
         'timeout' => 90,
     ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+    ],
 ];

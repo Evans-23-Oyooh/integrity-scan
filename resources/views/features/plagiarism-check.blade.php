@@ -538,9 +538,6 @@
                     <button id="copyBtn" onclick="copyRewritten()" style="display:none;padding:4px 10px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;color:#374151;">
                         <i class="fas fa-copy"></i> Copy
                     </button>
-                    <button id="reCheckBtn" onclick="reCheckRewritten()" style="display:none;padding:4px 10px;background:#d1fae5;border:1px solid #6ee7b7;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;color:#065f46;">
-                        <i class="fas fa-search"></i> Re-check
-                    </button>
                 </div>
             </div>
             <div class="highlight-area empty" id="highlightArea">
@@ -839,8 +836,9 @@ function renderRewritten(data) {
                 if (changeMap[wordIndex]) {
                     const change = changeMap[wordIndex];
                     // Show original word with strikethrough and new word in green
-                    html += `<span style="display:inline-block;">`;
-                    html += `<span style="text-decoration:line-through;color:#dc2626;opacity:0.7;margin-right:4px;">${escHtml(change.original)}</span>`;
+                    html += `<span style="display:inline-block;margin-right:4px;">`;
+                    html += `<span style="text-decoration:line-through;color:#dc2626;opacity:0.7;">${escHtml(change.original)}</span>`;
+                    html += ` `;
                     html += `<span style="background:#d1fae5;color:#065f46;border-radius:3px;padding:2px 5px;font-weight:600;">${escHtml(word)}</span>`;
                     html += `</span>`;
                 } else {
@@ -880,23 +878,19 @@ function setRightPanelMode(mode) {
     const title  = document.getElementById('rightPanelTitle');
     const meta   = document.getElementById('rightPanelMeta');
     const copyBtn    = document.getElementById('copyBtn');
-    const reCheckBtn = document.getElementById('reCheckBtn');
 
     if (mode === 'check') {
         title.innerHTML = '<i class="fas fa-highlighter" style="color:#ef4444;"></i> Plagiarism Highlights';
         meta.style.display = 'flex';
         copyBtn.style.display    = 'none';
-        reCheckBtn.style.display = 'none';
     } else if (mode === 'rewritten') {
         title.innerHTML = '<i class="fas fa-magic" style="color:#10b981;"></i> Rewritten Text';
         meta.style.display = 'none';
         copyBtn.style.display    = 'inline-flex';
-        reCheckBtn.style.display = 'inline-flex';
     } else if (mode === 'removing') {
         title.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:#f59e0b;"></i> Rewriting…';
         meta.style.display = 'none';
         copyBtn.style.display    = 'none';
-        reCheckBtn.style.display = 'none';
     }
 }
 
@@ -914,15 +908,6 @@ function copyRewritten() {
             btn.style.borderColor = '#e5e7eb';
         }, 2000);
     });
-}
-
-// ── Re-check rewritten text ─────────────────────────────────────────────────
-function reCheckRewritten() {
-    if (!rewrittenText) return;
-    textInput.value = rewrittenText;
-    // trigger word count update
-    textInput.dispatchEvent(new Event('input'));
-    runCheck(rewrittenText);
 }
 
 function escHtml(str) {

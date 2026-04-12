@@ -478,6 +478,9 @@
             <button class="tab-button" onclick="switchTab('questions')">
                 <i class="fas fa-list"></i> Question Analysis
             </button>
+            <button class="tab-button" onclick="switchTab('analytics')">
+                <i class="fas fa-chart-line"></i> Data Analytics
+            </button>
             <button class="tab-button" onclick="switchTab('individual')">
                 <i class="fas fa-users"></i> Individual Responses
             </button>
@@ -529,6 +532,342 @@
                         <div class="stat-box">
                             <div class="stat-box-value">{{ round($allResponses->count() / max($dailyTimeline->count(), 1), 1) }}</div>
                             <div class="stat-box-label">Avg/Day</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Analytics Tab -->
+        <div id="analytics-tab" class="tab-content">
+            <div class="analytics-container">
+                <!-- Response Rate Analysis -->
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-clock"></i> Response Rate Analysis
+                    </h2>
+                    <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                        <div class="stat-box">
+                            <div class="stat-box-value">{{ round($allResponses->count() / max($dailyTimeline->count(), 1), 1) }}</div>
+                            <div class="stat-box-label">Responses/Day</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-box-value">{{ $avgGap ? round($avgGap / 60, 1) . 'h' : 'N/A' }}</div>
+                            <div class="stat-box-label">Avg Time Between</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-box-value">{{ $overallCompletion }}%</div>
+                            <div class="stat-box-label">Completion Rate</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-box-value">{{ $dailyTimeline->max() }}</div>
+                            <div class="stat-box-label">Peak Day Responses</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time-based Analysis -->
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-calendar-alt"></i> Time-based Patterns
+                    </h2>
+                    
+                    <!-- Hourly Distribution -->
+                    <div class="question-card">
+                        <div class="question-title">Responses by Hour of Day</div>
+                        <div class="question-subtitle">When do people respond most?</div>
+                        @php
+                            $maxHourly = max($hourlyData);
+                            $hours = ['12am','1am','2am','3am','4am','5am','6am','7am','8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm','5pm','6pm','7pm','8pm','9pm','10pm','11pm'];
+                        @endphp
+                        @foreach($hourlyData as $hour => $count)
+                            @if($count > 0)
+                            <div class="chart-bar-container">
+                                <div class="chart-bar-label">
+                                    <span class="chart-bar-text">{{ $hours[$hour] }}</span>
+                                    <span class="chart-bar-count">{{ $count }} response{{ $count != 1 ? 's' : '' }}</span>
+                                </div>
+                                <div class="chart-bar-wrapper">
+                                    <div class="chart-bar-fill" style="width: {{ ($count / max($maxHourly, 1)) * 100 }}%; background: linear-gradient(90deg, #6366f1 0%, #4f46e5 100%);">
+                                        {{ $count }}
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+                        @endforeach
+                    </div>
+
+                    <!-- Day of Week Distribution -->
+                    <div class="question-card">
+                        <div class="question-title">Responses by Day of Week</div>
+                        <div class="question-subtitle">Which days are most active?</div>
+                        @php
+                            $maxDow = max($dowData);
+                            $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                        @endphp
+                        @foreach($dowData as $dow => $count)
+                            <div class="chart-bar-container">
+                                <div class="chart-bar-label">
+                                    <span class="chart-bar-text">{{ $days[$dow] }}</span>
+                                    <span class="chart-bar-count">{{ $count }} response{{ $count != 1 ? 's' : '' }} ({{ round(($count / max($allResponses->count(), 1)) * 100, 1) }}%)</span>
+                                </div>
+                                <div class="chart-bar-wrapper">
+                                    <div class="chart-bar-fill" style="width: {{ ($count / max($maxDow, 1)) * 100 }}%; background: linear-gradient(90deg, #ec4899 0%, #be185d 100%);">
+                                        {{ $count }}
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Field Completion Analysis -->
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-tasks"></i> Field Completion Analysis
+                    </h2>
+                    <div class="question-card">
+                        <div class="question-title">Completion Rate by Question</div>
+                        <div class="question-subtitle">Which questions are answered most?</div>
+                        @foreach($analytics as $fieldId => $data)
+                            <div class="chart-bar-container">
+                                <div class="chart-bar-label">
+                                    <span class="chart-bar-text">{{ Str::limit($data['field']['label'] ?? 'Question', 50) }}</span>
+                                    <span class="chart-bar-count">{{ $data['total'] }}/{{ $allResponses->count() }} ({{ $data['completion'] }}%)</span>
+                                </div>
+                                <div class="chart-bar-wrapper">
+                                    <div class="chart-bar-fill" style="width: {{ $data['completion'] }}%; background: {{ $data['completion'] >= 80 ? 'linear-gradient(90deg, #10b981 0%, #059669 100%)' : ($data['completion'] >= 50 ? 'linear-gradient(90deg, #f59e0b 0%, #d97706 100%)' : 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)') }};">
+                                        {{ $data['completion'] }}%
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Text Analysis (for text/textarea fields) -->
+                @php
+                    $textFields = collect($analytics)->filter(fn($data) => in_array($data['type'], ['text', 'textarea']));
+                @endphp
+                @if($textFields->count() > 0)
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-font"></i> Text Response Analysis
+                    </h2>
+                    @foreach($textFields as $fieldId => $data)
+                        <div class="question-card">
+                            <div class="question-title">{{ $data['field']['label'] ?? 'Text Field' }}</div>
+                            <div class="question-subtitle">{{ $data['total'] }} response{{ $data['total'] != 1 ? 's' : '' }}</div>
+                            
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['avg_words'] }}</div>
+                                    <div class="stat-box-label">Avg Words</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['avg_chars'] }}</div>
+                                    <div class="stat-box-label">Avg Characters</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['max_words'] }}</div>
+                                    <div class="stat-box-label">Max Words</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['min_words'] }}</div>
+                                    <div class="stat-box-label">Min Words</div>
+                                </div>
+                            </div>
+
+                            @if(isset($data['top_words']) && count($data['top_words']) > 0)
+                                <div style="margin-top: 20px;">
+                                    <div style="font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 12px;">Most Common Words</div>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                        @foreach(array_slice($data['top_words'], 0, 10, true) as $word => $count)
+                                            <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 500;">
+                                                {{ $word }} <span style="opacity: 0.8;">({{ $count }})</span>
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                @endif
+
+                <!-- Number Analysis (for number fields) -->
+                @php
+                    $numberFields = collect($analytics)->filter(fn($data) => $data['type'] === 'number');
+                @endphp
+                @if($numberFields->count() > 0)
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-calculator"></i> Numerical Analysis
+                    </h2>
+                    @foreach($numberFields as $fieldId => $data)
+                        <div class="question-card">
+                            <div class="question-title">{{ $data['field']['label'] ?? 'Number Field' }}</div>
+                            <div class="question-subtitle">Statistical analysis of {{ $data['total'] }} response{{ $data['total'] != 1 ? 's' : '' }}</div>
+                            
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['min'] }}</div>
+                                    <div class="stat-box-label">Minimum</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['max'] }}</div>
+                                    <div class="stat-box-label">Maximum</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['avg'] }}</div>
+                                    <div class="stat-box-label">Average</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['median'] ?? 0 }}</div>
+                                    <div class="stat-box-label">Median</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['sum'] }}</div>
+                                    <div class="stat-box-label">Sum</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-box-value">{{ $data['std_dev'] ?? 0 }}</div>
+                                    <div class="stat-box-label">Std Deviation</div>
+                                </div>
+                            </div>
+
+                            @if(isset($data['distribution']))
+                                <div style="margin-top: 20px;">
+                                    <div style="font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 12px;">Distribution</div>
+                                    @php $maxDist = max($data['distribution']); @endphp
+                                    @foreach($data['distribution'] as $range => $count)
+                                        <div class="chart-bar-container">
+                                            <div class="chart-bar-label">
+                                                <span class="chart-bar-text">{{ $range }}</span>
+                                                <span class="chart-bar-count">{{ $count }}</span>
+                                            </div>
+                                            <div class="chart-bar-wrapper">
+                                                <div class="chart-bar-fill" style="width: {{ ($count / max($maxDist, 1)) * 100 }}%; background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);">
+                                                    {{ $count }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                @endif
+
+                <!-- Choice Analysis (for radio/checkbox/select) -->
+                @php
+                    $choiceFields = collect($analytics)->filter(fn($data) => in_array($data['type'], ['radio', 'checkbox', 'select']));
+                @endphp
+                @if($choiceFields->count() > 0)
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-poll"></i> Choice Distribution Analysis
+                    </h2>
+                    @foreach($choiceFields as $fieldId => $data)
+                        <div class="question-card">
+                            <div class="question-title">{{ $data['field']['label'] ?? 'Choice Field' }}</div>
+                            <div class="question-subtitle">{{ $data['total'] }} response{{ $data['total'] != 1 ? 's' : '' }} • Most popular: {{ $data['mode'] ?? 'N/A' }}</div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px;">
+                                <!-- Bar Chart -->
+                                <div>
+                                    <div style="font-size: 13px; font-weight: 600; color: #6b7280; margin-bottom: 12px;">Response Distribution</div>
+                                    @php $maxCount = max(array_values($data['counts'])); @endphp
+                                    @foreach($data['counts'] as $option => $count)
+                                        <div class="chart-bar-container">
+                                            <div class="chart-bar-label">
+                                                <span class="chart-bar-text">{{ Str::limit($option, 30) }}</span>
+                                                <span class="chart-bar-count">{{ $count }} ({{ round(($count / $data['total']) * 100, 1) }}%)</span>
+                                            </div>
+                                            <div class="chart-bar-wrapper">
+                                                <div class="chart-bar-fill" style="width: {{ ($count / max($maxCount, 1)) * 100 }}%;">
+                                                    {{ $count }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                
+                                <!-- Pie Chart Representation -->
+                                <div>
+                                    <div style="font-size: 13px; font-weight: 600; color: #6b7280; margin-bottom: 12px;">Percentage Breakdown</div>
+                                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                                        @php 
+                                            $colors = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#6366f1', '#8b5cf6', '#14b8a6', '#f97316'];
+                                            $colorIndex = 0;
+                                        @endphp
+                                        @foreach($data['counts'] as $option => $count)
+                                            @php 
+                                                $percentage = round(($count / $data['total']) * 100, 1);
+                                                $color = $colors[$colorIndex % count($colors)];
+                                                $colorIndex++;
+                                            @endphp
+                                            <div style="display: flex; align-items: center; gap: 12px;">
+                                                <div style="width: 16px; height: 16px; border-radius: 4px; background: {{ $color }}; flex-shrink: 0;"></div>
+                                                <div style="flex: 1; font-size: 13px; color: #1f2937;">{{ Str::limit($option, 25) }}</div>
+                                                <div style="font-size: 14px; font-weight: 600; color: #1f2937;">{{ $percentage }}%</div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if(isset($data['diversity']))
+                                <div style="margin-top: 16px; padding: 12px; background: #f0fdf4; border-radius: 6px; border-left: 3px solid #10b981;">
+                                    <span style="font-size: 13px; color: #065f46;">
+                                        <i class="fas fa-info-circle"></i> 
+                                        <strong>Diversity Score:</strong> {{ $data['diversity'] }}% 
+                                        ({{ count($data['counts']) }} out of {{ count($data['field']['options'] ?? []) }} options selected)
+                                    </span>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                @endif
+
+                <!-- Response Quality Metrics -->
+                <div class="analytics-section">
+                    <h2 style="font-size: 20px; font-weight: 600; color: #1f2937; margin-bottom: 16px;">
+                        <i class="fas fa-star"></i> Response Quality Metrics
+                    </h2>
+                    <div class="question-card">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                            <div style="text-align: center; padding: 20px;">
+                                <div style="font-size: 48px; font-weight: 700; color: {{ $overallCompletion >= 80 ? '#10b981' : ($overallCompletion >= 50 ? '#f59e0b' : '#ef4444') }};">
+                                    {{ $overallCompletion }}%
+                                </div>
+                                <div style="font-size: 13px; color: #6b7280; margin-top: 8px;">Overall Completion</div>
+                                <div style="margin-top: 12px; font-size: 12px; color: #9ca3af;">
+                                    {{ $overallCompletion >= 80 ? 'Excellent' : ($overallCompletion >= 50 ? 'Good' : 'Needs Improvement') }}
+                                </div>
+                            </div>
+                            
+                            <div style="text-align: center; padding: 20px;">
+                                <div style="font-size: 48px; font-weight: 700; color: #3b82f6;">
+                                    {{ $allResponses->count() }}
+                                </div>
+                                <div style="font-size: 13px; color: #6b7280; margin-top: 8px;">Total Responses</div>
+                                <div style="margin-top: 12px; font-size: 12px; color: #9ca3af;">
+                                    Across {{ count($form->fields) }} questions
+                                </div>
+                            </div>
+                            
+                            <div style="text-align: center; padding: 20px;">
+                                <div style="font-size: 48px; font-weight: 700; color: #ec4899;">
+                                    {{ $dailyTimeline->count() }}
+                                </div>
+                                <div style="font-size: 13px; color: #6b7280; margin-top: 8px;">Active Days</div>
+                                <div style="margin-top: 12px; font-size: 12px; color: #9ca3af;">
+                                    Since {{ $allResponses->first()->created_at->format('M d, Y') }}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -686,6 +1025,8 @@ function switchTab(tab) {
         document.getElementById('summary-tab').classList.add('active');
     } else if (tab === 'questions') {
         document.getElementById('questions-tab').classList.add('active');
+    } else if (tab === 'analytics') {
+        document.getElementById('analytics-tab').classList.add('active');
     } else if (tab === 'individual') {
         document.getElementById('individual-tab').classList.add('active');
     }

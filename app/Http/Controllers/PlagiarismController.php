@@ -83,7 +83,26 @@ class PlagiarismController extends Controller
         $matches             = [];
         $plagiarizedSections = [];
         $similarityScore     = 0;
-        $aiDetectionResult   = $this->railwayAI->detectAI($text);
+        
+        // Try AI detection but don't fail if it times out
+        try {
+            set_time_limit(10); // Give it 10 seconds max
+            $aiDetectionResult = $this->railwayAI->detectAI($text);
+        } catch (\Exception $e) {
+            \Log::warning('AI Detection failed in plagiarism check', ['error' => $e->getMessage()]);
+            // Provide a basic fallback result
+            $aiDetectionResult = [
+                'is_ai_generated' => false,
+                'ai_probability' => 0,
+                'ai_score' => 0,
+                'confidence' => 'Service Unavailable',
+                'summary' => 'AI detection service is currently unavailable. Plagiarism check will continue.',
+                'error' => true
+            ];
+        }
+        
+        // Reset time limit for the rest
+        set_time_limit(60);
 
         try {
             $webResult = $this->webDetector->detect($text);
@@ -198,6 +217,8 @@ class PlagiarismController extends Controller
     public function checkAjax(Request $request)
     {
         try {
+            \Log::info('Plagiarism check started', ['user_id' => auth()->id()]);
+            
             $request->validate([
                 'text'      => 'required|string|min:10',
                 'threshold' => 'nullable|numeric|min:0|max:100'
@@ -206,22 +227,50 @@ class PlagiarismController extends Controller
             $text      = trim($request->input('text'));
             $threshold = (float) $request->input('threshold', 70);
 
-            set_time_limit(30);
-            $result = $this->runPlagiarismDetection($text, $threshold);
+            \Log::info('Plagiarism check validated', ['text_length' => strlen($text), 'threshold' => $threshold]);
+
+            set_time_limit(60); // Give it 60 seconds total
+            
+            try {
+                $result = $this->runPlagiarismDetection($text, $threshold);
+                \Log::info('Plagiarism detection completed', ['similarity' => $result['similarityScore']]);
+            } catch (\Exception $e) {
+                \Log::error('Plagiarism detection failed', [
+                    'error' => $e->getMessage(),
+                    'trace' => $e->getTraceAsString()
+                ]);
+                throw $e;
+            }
             
             // Track accuracy
-            $this->accuracyTracker->trackAnalysis('plagiarism_check', $result);
+            try {
+                $this->accuracyTracker->trackAnalysis('plagiarism_check', $result);
+            } catch (\Exception $e) {
+                \Log::warning('Accuracy tracking failed', ['error' => $e->getMessage()]);
+            }
 
-            PlagiarismCheck::create([
-                'user_id'          => auth()->id(),
-                'text'             => $text,
-                'similarity_score' => round($result['similarityScore'] * 100, 2),
-                'is_plagiarized'   => $result['isPlagiarized'],
-                'matches'          => $result['matches'],
-            ]);
+            // Only save to database if user is authenticated
+            if (auth()->check()) {
+                try {
+                    PlagiarismCheck::create([
+                        'user_id'          => auth()->id(),
+                        'text'             => $text,
+                        'similarity_score' => round($result['similarityScore'] * 100, 2),
+                        'is_plagiarized'   => $result['isPlagiarized'],
+                        'matches'          => $result['matches'],
+                    ]);
+                } catch (\Exception $e) {
+                    \Log::warning('Failed to save plagiarism check', ['error' => $e->getMessage()]);
+                }
+            }
             
             // Add accuracy rating
-            $result['accuracy_rating'] = $this->accuracyTracker->getFeatureAccuracy('plagiarism_check');
+            try {
+                $result['accuracy_rating'] = $this->accuracyTracker->getFeatureAccuracy('plagiarism_check');
+            } catch (\Exception $e) {
+                \Log::warning('Failed to get accuracy rating', ['error' => $e->getMessage()]);
+                $result['accuracy_rating'] = ['rating' => 5, 'percentage' => 95];
+            }
 
             return response()->json([
                 'similarity_score'     => round($result['similarityScore'] * 100, 2),
@@ -232,10 +281,27 @@ class PlagiarismController extends Controller
                 'sentence_count'       => count(preg_split('/[.!?]+/', $text, -1, PREG_SPLIT_NO_EMPTY)),
                 'accuracy_rating'      => $result['accuracy_rating'],
             ]);
-        } catch (\Exception $e) {
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            \Log::warning('Validation failed', ['errors' => $e->errors()]);
             return response()->json([
-                'error' => 'Plagiarism detection failed. Please try again.',
-                'message' => $e->getMessage()
+                'error' => 'Validation failed',
+                'message' => $e->getMessage(),
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Plagiarism check failed completely', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'error' => 'Plagiarism detection failed: ' . $e->getMessage(),
+                'message' => $e->getMessage(),
+                'debug' => config('app.debug') ? [
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine()
+                ] : null
             ], 500);
         }
     }
@@ -258,13 +324,17 @@ class PlagiarismController extends Controller
             set_time_limit(30);
             $result = $this->runPlagiarismDetection($text, $threshold);
 
-            $check = PlagiarismCheck::create([
-                'user_id'          => auth()->id(),
-                'text'             => $text,
-                'similarity_score' => round($result['similarityScore'] * 100, 2),
-                'is_plagiarized'   => $result['isPlagiarized'],
-                'matches'          => $result['matches'],
-            ]);
+            // Only save to database if user is authenticated
+            $check = null;
+            if (auth()->check()) {
+                $check = PlagiarismCheck::create([
+                    'user_id'          => auth()->id(),
+                    'text'             => $text,
+                    'similarity_score' => round($result['similarityScore'] * 100, 2),
+                    'is_plagiarized'   => $result['isPlagiarized'],
+                    'matches'          => $result['matches'],
+                ]);
+            }
 
             return view('features.plagiarism-result', [
                 'text'                => $text,

@@ -71,37 +71,12 @@
             </ul>
         </div>
 
-        <div class="tab-container">
-            <button type="button" class="tab-btn active" onclick="switchTab('text')">
-                <i class="fas fa-file-alt" style="margin-right: 8px;"></i>Paste Text
-            </button>
-            <button type="button" class="tab-btn" onclick="switchTab('file')">
-                <i class="fas fa-upload" style="margin-right: 8px;"></i>Upload File
-            </button>
-        </div>
-
-        <form method="POST" action="{{ route('text.statistics') }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('text.statistics') }}">
             @csrf
 
-            <div id="text" style="display: block;">
-                <div class="form-group">
-                    <label class="form-label">Enter Text to Analyze</label>
-                    <textarea name="text" id="textDisplay" class="form-textarea" placeholder="Paste your text here for comprehensive statistical analysis..."></textarea>
-                </div>
-            </div>
-
-            <div id="file" style="display: none;">
-                <div class="form-group">
-                    <div class="upload-area" onclick="document.getElementById('fileInput').click();">
-                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
-                        <h5 class="upload-title">Click to upload document</h5>
-                        <p class="upload-hint">TXT or PDF (Max 4MB)</p>
-                    </div>
-                    <input type="file" id="fileInput" name="document" accept=".txt,.pdf" style="display:none;">
-                    <div id="fileName" class="file-success">
-                        <i class="fas fa-check-circle"></i> <span id="fileNameText"></span>
-                    </div>
-                </div>
+            <div class="form-group">
+                <label class="form-label">Enter Text to Analyze</label>
+                <textarea name="text" id="textDisplay" class="form-textarea" placeholder="Paste your text here for comprehensive statistical analysis..." required></textarea>
             </div>
 
             <button type="submit" class="submit-btn">
@@ -144,39 +119,7 @@
 </div>
 
 <script>
-function switchTab(tab) {
-    document.getElementById('text').style.display = tab === 'text' ? 'block' : 'none';
-    document.getElementById('file').style.display = tab === 'file' ? 'block' : 'none';
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    event.target.closest('.tab-btn').classList.add('active');
-    
-    if (tab === 'file') {
-        document.getElementById('textDisplay').value = '';
-        document.getElementById('textDisplay').removeAttribute('required');
-    } else {
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        document.getElementById('textDisplay').setAttribute('required', 'required');
-    }
-}
-
-document.getElementById('fileInput').addEventListener('change', function() {
-    if (this.files.length > 0) {
-        const file = this.files[0];
-        const maxSize = 4 * 1024 * 1024;
-        
-        if (file.size > maxSize) {
-            alert('File size must not exceed 4MB');
-            this.value = '';
-            document.getElementById('fileName').style.display = 'none';
-            return;
-        }
-        
-        const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-        document.getElementById('fileNameText').textContent = file.name + ' (' + sizeInMB + ' MB)';
-        document.getElementById('fileName').style.display = 'block';
-    }
-});
+// No additional JavaScript needed for text-only form
 </script>
 
 @endsection

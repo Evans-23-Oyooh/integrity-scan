@@ -156,18 +156,12 @@ class APITestController extends Controller
         }
     }
 
-    public function testHumanize(Request $request)
+    public function testPlagiarism(Request $request)
     {
-        $request->validate([
-            'text' => 'required|string|min:10',
-            'intensity' => 'nullable|in:light,moderate,aggressive'
-        ]);
+        $request->validate(['text' => 'required|string|min:50']);
         
         try {
-            $result = $this->railwayAI->humanizeText(
-                $request->input('text'),
-                $request->input('intensity', 'moderate')
-            );
+            $result = $this->railwayAI->checkPlagiarism($request->input('text'));
             return response()->json([
                 'status' => 'success',
                 'data' => $result

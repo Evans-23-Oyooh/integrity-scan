@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\BillingAuditController;
 use App\Http\Controllers\Admin\APIManagementController;
 use App\Http\Controllers\API\InternalAPIController;
 use App\Http\Controllers\AIHumanizerController;
+use App\Http\Controllers\AIDetectionController;
 use App\Http\Controllers\SpeechToTextController;
 use App\Http\Controllers\APITestController;
 use App\Models\Form;
@@ -47,7 +48,12 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+
+// CSRF Token Refresh
+Route::get('/csrf-token', function () {
+    return response()->json(['token' => csrf_token()]);
+});
 
 // Email Verification Routes
 Route::get('/email/verify', [AuthController::class, 'showEmailVerifyForm'])->name('email.verify.form');
@@ -337,5 +343,6 @@ Route::prefix('api/internal')->name('api.internal.')->group(function () {
         Route::post('/humanize', [InternalAPIController::class, 'humanize'])->name('humanize');
         Route::post('/plagiarism', [InternalAPIController::class, 'plagiarism'])->name('plagiarism');
         Route::post('/shorten-url', [InternalAPIController::class, 'shortenURL'])->name('shorten-url');
+        Route::post('/translate', [InternalAPIController::class, 'translate'])->name('translate');
     });
 });

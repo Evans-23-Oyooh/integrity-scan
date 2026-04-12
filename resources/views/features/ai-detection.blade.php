@@ -469,13 +469,18 @@ async function runCheck() {
     formData.append('text', text);
 
     try {
-        const resp = await fetch('/ai-detection', {
+        const resp = await fetch('{{ route('ai.detection.ajax') }}', {
             method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-            body: formData
+            headers: { 
+                'X-Requested-With': 'XMLHttpRequest', 
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ text: text })
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.message || 'Server error');
+        if (!resp.ok) throw new Error(data.message || data.error || 'Server error');
         renderCheckResult(text, data);
         addDetectionToRecent({
             ai_probability: data.ai_score,
@@ -484,6 +489,7 @@ async function runCheck() {
             created_at: new Date().toISOString()
         });
     } catch (err) {
+        console.error('AI Detection error:', err);
         highlightArea.classList.add('empty');
         highlightArea.innerHTML = '<span style="color:#dc2626;">Error: ' + escHtml(err.message) + '</span>';
     } finally {
@@ -555,9 +561,11 @@ function renderCheckResult(text, data) {
     document.getElementById('statSents').textContent = data.sentence_count || 0;
     document.getElementById('statConfidence').textContent = data.confidence || '—';
 
-    // Auto-generate AI-free text if score is high
+    // Show message in right panel
     if (score >= 30) {
-        renderAiFreeText(text, text);
+        highlightArea.classList.add('empty');
+        highlightArea.innerHTML = 'Click "Humanize Text" button to remove AI patterns and make the text more natural.';
+        document.getElementById('copyBtn').style.display = 'none';
     } else {
         highlightArea.classList.add('empty');
         highlightArea.innerHTML = 'No AI patterns detected. Text appears human-written.';

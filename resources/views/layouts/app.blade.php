@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="{{ asset('css/mobile-responsive.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/feature-pages.css') }}" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -215,7 +216,6 @@
                 <div class="nav-section-title">Converters</div>
                 <a href="{{ route('image.converter') }}" class="nav-link"><i class="fas fa-image"></i>Image Converter</a>
                 <a href="{{ route('document.converter') }}" class="nav-link"><i class="fas fa-file-export"></i>Document Converter</a>
-                <a href="{{ route('video.converter') }}" class="nav-link"><i class="fas fa-film"></i>Video to Audio</a>
             </div>
 
             <div class="nav-section">

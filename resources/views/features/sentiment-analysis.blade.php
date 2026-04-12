@@ -80,36 +80,12 @@
             </ul>
         </div>
 
-        <div class="tab-container">
-            <button type="button" class="tab-btn active" onclick="switchTab('text')">
-                Paste Text
-            </button>
-            <button type="button" class="tab-btn" onclick="switchTab('file')">
-                Upload File
-            </button>
-        </div>
-
-        <form method="POST" action="{{ route('sentiment.analysis') }}" enctype="multipart/form-data" id="sentimentForm">
+        <form method="POST" action="{{ route('sentiment.analysis') }}" id="sentimentForm">
             @csrf
 
-            <div id="text" style="display: block;">
-                <div class="form-group">
-                    <label class="form-label">Enter Text to Analyze</label>
-                    <textarea name="text" id="textDisplay" class="form-textarea" placeholder="Paste your text here (reviews, feedback, social media posts, etc.)..."></textarea>
-                </div>
-            </div>
-
-            <div id="file" style="display: none;">
-                <div class="form-group">
-                    <div class="upload-area" id="uploadArea">
-                        <h5 class="upload-title">Click to upload or drag and drop</h5>
-                        <p class="upload-hint">TXT, PDF, DOC, DOCX files (Max 4MB)</p>
-                    </div>
-                    <input type="file" id="fileInput" name="document" accept=".txt,.pdf,.doc,.docx" style="display:none;">
-                    <div id="fileName" class="file-success">
-                        <span id="fileNameText"></span>
-                    </div>
-                </div>
+            <div class="form-group">
+                <label class="form-label">Enter Text to Analyze</label>
+                <textarea name="text" id="textDisplay" class="form-textarea" placeholder="Paste your text here (reviews, feedback, social media posts, etc.)..." required></textarea>
             </div>
 
             <button type="submit" class="submit-btn">
@@ -156,108 +132,13 @@
 </div>
 
 <script>
-let currentTab = 'text';
-
-function switchTab(tab) {
-    currentTab = tab;
-    document.getElementById('text').style.display = tab === 'text' ? 'block' : 'none';
-    document.getElementById('file').style.display = tab === 'file' ? 'block' : 'none';
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    event.target.closest('.tab-btn').classList.add('active');
-    
-    if (tab === 'file') {
-        document.getElementById('textDisplay').value = '';
-        document.getElementById('textDisplay').removeAttribute('required');
-    } else {
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        document.getElementById('textDisplay').setAttribute('required', 'required');
-    }
-}
-
-// Upload area click handler
-document.getElementById('uploadArea').addEventListener('click', function() {
-    document.getElementById('fileInput').click();
-});
-
-// Drag and drop handlers
-const uploadArea = document.getElementById('uploadArea');
-
-uploadArea.addEventListener('dragover', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    this.style.background = '#dcfce7';
-    this.style.borderColor = '#059669';
-});
-
-uploadArea.addEventListener('dragleave', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    this.style.background = '#f0fdf4';
-    this.style.borderColor = '#10b981';
-});
-
-uploadArea.addEventListener('drop', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    this.style.background = '#f0fdf4';
-    this.style.borderColor = '#10b981';
-    
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-        document.getElementById('fileInput').files = files;
-        handleFileSelect(files[0]);
-    }
-});
-
-// File input change handler
-document.getElementById('fileInput').addEventListener('change', function() {
-    if (this.files.length > 0) {
-        handleFileSelect(this.files[0]);
-    }
-});
-
-function handleFileSelect(file) {
-    const maxSize = 4 * 1024 * 1024;
-    
-    if (file.size > maxSize) {
-        alert('File size must not exceed 4MB');
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        return;
-    }
-    
-    const allowedExtensions = ['txt', 'pdf', 'doc', 'docx'];
-    const fileExtension = file.name.split('.').pop().toLowerCase();
-    
-    if (!allowedExtensions.includes(fileExtension)) {
-        alert('Please upload a valid file (TXT, PDF, DOC, or DOCX)');
-        document.getElementById('fileInput').value = '';
-        document.getElementById('fileName').style.display = 'none';
-        return;
-    }
-    
-    const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-    document.getElementById('fileNameText').textContent = file.name + ' (' + sizeInMB + ' MB)';
-    document.getElementById('fileName').style.display = 'block';
-}
-
 // Form submission validation
 document.getElementById('sentimentForm').addEventListener('submit', function(e) {
-    if (currentTab === 'text') {
-        const text = document.getElementById('textDisplay').value.trim();
-        if (text.length < 10) {
-            e.preventDefault();
-            alert('Please enter at least 10 characters of text.');
-            return false;
-        }
-    } else if (currentTab === 'file') {
-        const fileInput = document.getElementById('fileInput');
-        if (!fileInput.files || fileInput.files.length === 0) {
-            e.preventDefault();
-            alert('Please select a file to upload.');
-            return false;
-        }
+    const text = document.getElementById('textDisplay').value.trim();
+    if (text.length < 10) {
+        e.preventDefault();
+        alert('Please enter at least 10 characters of text.');
+        return false;
     }
 });
 </script>
