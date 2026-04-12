@@ -333,6 +333,22 @@ Route::get('/f/{slug}', [FormBuilderController::class, 'show'])->name('forms.sho
 Route::post('/f/{slug}', [FormBuilderController::class, 'submit'])->name('forms.submit');
 
 // Internal API Routes (can be accessed programmatically)
+
+// ML Feedback System Routes
+Route::middleware('auth')->group(function () {
+    Route::post('/ml/feedback/ai-detection', [App\Http\Controllers\MLFeedbackController::class, 'submitAIFeedback'])->name('ml.feedback.ai');
+    Route::post('/ml/feedback/plagiarism', [App\Http\Controllers\MLFeedbackController::class, 'submitPlagiarismFeedback'])->name('ml.feedback.plagiarism');
+    Route::post('/ml/consent', [App\Http\Controllers\MLFeedbackController::class, 'updateConsent'])->name('ml.consent.update');
+    Route::get('/ml/consent', [App\Http\Controllers\MLFeedbackController::class, 'getConsent'])->name('ml.consent.get');
+    Route::get('/ml/accuracy', [App\Http\Controllers\MLFeedbackController::class, 'getAccuracy'])->name('ml.accuracy');
+});
+
+// Admin ML Insights
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin/ml-insights', [App\Http\Controllers\MLFeedbackController::class, 'getInsights'])->name('admin.ml.insights');
+});
+
+// Internal API Routes (can be accessed programmatically)
 Route::prefix('api/internal')->name('api.internal.')->group(function () {
     Route::get('/status', [InternalAPIController::class, 'status'])->name('status');
     Route::get('/docs', [InternalAPIController::class, 'docs'])->name('docs');
