@@ -14,7 +14,7 @@
     .form-header-card {
         background: white;
         border-radius: 8px;
-        border-top: 10px solid #673ab7;
+        border-top: 10px solid #10b981;
         padding: 24px;
         margin-bottom: 12px;
         box-shadow: 0 1px 2px 0 rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15);
@@ -33,7 +33,7 @@
     }
     
     .form-title-input:focus {
-        border-bottom: 2px solid #673ab7;
+        border-bottom: 2px solid #10b981;
     }
     
     .form-description-input {
@@ -49,7 +49,7 @@
     }
     
     .form-description-input:focus {
-        border-bottom: 2px solid #673ab7;
+        border-bottom: 2px solid #10b981;
     }
     
     .question-card {
@@ -67,7 +67,7 @@
     }
     
     .question-card.focused {
-        border-left-color: #673ab7;
+        border-left-color: #10b981;
     }
     
     .question-input {
@@ -82,7 +82,7 @@
     }
     
     .question-input:focus {
-        border-bottom: 2px solid #673ab7;
+        border-bottom: 2px solid #10b981;
     }
     
     .field-type-selector {
@@ -97,7 +97,7 @@
     }
     
     .field-type-selector:focus {
-        border-color: #673ab7;
+        border-color: #10b981;
     }
     
     .add-question-btn {
@@ -137,12 +137,12 @@
     }
     
     .add-btn.primary {
-        background: #673ab7;
+        background: #10b981;
         color: white;
     }
     
     .add-btn.primary:hover {
-        background: #5e35b1;
+        background: #059669;
     }
     
     .question-toolbar {
@@ -209,16 +209,16 @@
     }
     
     input:checked + .toggle-slider {
-        background-color: #c7b3e5;
+        background-color: #c8e6c9;
     }
     
     input:checked + .toggle-slider:before {
         transform: translateX(20px);
-        background-color: #673ab7;
+        background-color: #10b981;
     }
     
     .submit-btn {
-        background: #673ab7;
+        background: #10b981;
         color: white;
         border: none;
         padding: 10px 24px;
@@ -236,7 +236,7 @@
     }
     
     .submit-btn:hover:not(:disabled) {
-        background: #5e35b1;
+        background: #059669;
         box-shadow: 0 1px 3px 0 rgba(60,64,67,.3), 0 4px 8px 3px rgba(60,64,67,.15);
     }
     
@@ -262,7 +262,7 @@
     }
     
     .option-input input:focus {
-        border-bottom: 2px solid #673ab7;
+        border-bottom: 2px solid #10b981;
     }
     
     .field-preview {
@@ -282,7 +282,7 @@
     }
     
     .preview-input:focus {
-        border-color: #673ab7;
+        border-color: #10b981;
     }
     
     @media (max-width: 768px) {

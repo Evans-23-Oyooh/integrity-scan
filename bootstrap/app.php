@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin'        => \App\Http\Middleware\AdminMiddleware::class,
             'two_factor'   => \App\Http\Middleware\TwoFactorMiddleware::class,
             'feature'      => \App\Http\Middleware\CheckFeatureLimit::class,
+            'guest.limit'  => \App\Http\Middleware\GuestFeatureLimit::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

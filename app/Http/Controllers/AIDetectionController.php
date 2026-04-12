@@ -129,3 +129,48 @@ class AIDetectionController extends Controller
             return response()->json(['error' => 'Failed to load recent detections'], 500);
         }
     }
+
+    /**
+     * User feedback endpoint — feeds confirmed labels into the retraining pipeline.
+     *
+     * POST /ai-detection/{id}/feedback
+     * Body: { "correct_label": "ai" | "human", "confidence": 0.0-1.0 }
+     *
+     * Each confirmed label is appended to training_data/feedback.jsonl
+     * which training_pipeline.py reads during the next training run.
+     */
+    public function feedback(Request $request, int $id)
+    {
+        $request->validate([
+            'correct_label' => 'required|in:ai,human',
+            'confidence'    => 'nullable|numeric|min:0|max:1',
+        ]);
+
+        $detection = AIDetection::where('user_id', auth()->id())->findOrFail($id);
+
+        $label      = $request->input('correct_label') === 'ai' ? 1 : 0;
+        $confidence = (float) $request->input('confidence', 0.9);
+
+        // Write to feedback file for training pipeline
+        $feedbackPath = base_path('python/training_data/feedback.jsonl');
+        @mkdir(dirname($feedbackPath), 0755, true);
+
+        $entry = json_encode([
+            'text'       => $detection->text,
+            'label'      => $label,
+            'model'      => 'user_correction',
+            'confidence' => $confidence,
+            'source'     => 'user_feedback',
+        ]) . "\n";
+
+        file_put_contents($feedbackPath, $entry, FILE_APPEND | LOCK_EX);
+
+        // Update the detection record
+        $detection->update(['user_corrected_label' => $label]);
+
+        return response()->json([
+            'message' => 'Feedback recorded. Thank you — this improves detection accuracy.',
+            'label'   => $label,
+        ]);
+    }
+}

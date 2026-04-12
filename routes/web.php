@@ -54,6 +54,107 @@ Route::get('/email/verify', [AuthController::class, 'showEmailVerifyForm'])->nam
 Route::post('/email/verify', [AuthController::class, 'verifyEmail'])->name('email.verify');
 Route::post('/email/resend', [AuthController::class, 'resendVerificationCode'])->name('email.resend');
 
+// ═══════════════════════════════════════════════════════════════════════
+// GUEST-ACCESSIBLE FEATURES (3 free uses per feature, then login prompt)
+// ═══════════════════════════════════════════════════════════════════════
+
+// Plagiarism Check — guests get 3 free checks
+Route::get('/plagiarism-check', [PlagiarismController::class, 'index'])
+    ->name('plagiarism.check')
+    ->middleware('guest.limit:plagiarism_check');
+Route::post('/plagiarism-check', [PlagiarismController::class, 'check'])
+    ->middleware(['throttle:20,1', 'guest.limit:plagiarism_check']);
+Route::post('/plagiarism-check/ajax', [PlagiarismController::class, 'checkAjax'])
+    ->name('plagiarism.check.ajax')
+    ->middleware(['throttle:20,1', 'guest.limit:plagiarism_check']);
+Route::get('/plagiarism-check/recent/ajax', function () {
+    return response()->json(['checks' => []]);
+})->name('plagiarism.recent.ajax');
+
+// AI Detection — guests get 3 free checks
+Route::get('/ai-detection', [TextAnalysisController::class, 'index'])
+    ->name('ai.detection')
+    ->middleware('guest.limit:ai_detection');
+Route::post('/ai-detection', [TextAnalysisController::class, 'detect'])
+    ->middleware(['throttle:30,1', 'guest.limit:ai_detection']);
+Route::post('/ai-detection/ajax', [TextAnalysisController::class, 'detectAIAjax'])
+    ->name('ai.detection.ajax')
+    ->middleware(['throttle:30,1', 'guest.limit:ai_detection']);
+Route::get('/ai-detection/recent/ajax', function () {
+    return response()->json(['detections' => []]);
+})->name('ai.detection.recent.ajax');
+
+// Text Summary — guests get 3 free uses
+Route::get('/text-summary', [TextAnalysisController::class, 'summary'])
+    ->name('text.summary')
+    ->middleware('guest.limit:text_summary');
+Route::post('/text-summary', [TextAnalysisController::class, 'summarize'])
+    ->middleware('guest.limit:text_summary');
+Route::post('/text-summary/ajax', [TextAnalysisController::class, 'summarizeAjax'])
+    ->name('text.summary.ajax')
+    ->middleware(['throttle:30,1', 'guest.limit:text_summary']);
+
+// Sentiment Analysis — guests get 3 free uses
+Route::get('/sentiment-analysis', [TextAnalysisController::class, 'sentiment'])
+    ->name('sentiment.analysis')
+    ->middleware('guest.limit:sentiment_analysis');
+Route::post('/sentiment-analysis', [TextAnalysisController::class, 'analyze'])
+    ->middleware('guest.limit:sentiment_analysis');
+Route::post('/sentiment-analysis/ajax', [TextAnalysisController::class, 'analyzeSentimentAjax'])
+    ->name('sentiment.analysis.ajax')
+    ->middleware(['throttle:30,1', 'guest.limit:sentiment_analysis']);
+
+// Text Statistics — guests get 3 free uses
+Route::get('/text-statistics', [TextAnalysisController::class, 'statistics'])
+    ->name('text.statistics')
+    ->middleware('guest.limit:text_statistics');
+Route::post('/text-statistics', [TextAnalysisController::class, 'calculate'])
+    ->middleware('guest.limit:text_statistics');
+Route::post('/text-statistics/ajax', [TextAnalysisController::class, 'getStatisticsAjax'])
+    ->name('text.statistics.ajax')
+    ->middleware(['throttle:30,1', 'guest.limit:text_statistics']);
+
+// URL Shortener — guests get 3 free uses
+Route::get('/url-shortener', [URLShortenerController::class, 'index'])
+    ->name('url.shortener')
+    ->middleware('guest.limit:url_shortener');
+Route::post('/url-shortener', [URLShortenerController::class, 'shorten'])
+    ->middleware('guest.limit:url_shortener');
+
+// QR Generator — guests get 3 free uses
+Route::get('/qr-generator', [QRGeneratorController::class, 'index'])
+    ->name('qr.generator')
+    ->middleware('guest.limit:qr_generator');
+Route::post('/qr-generator', [QRGeneratorController::class, 'generate'])
+    ->middleware('guest.limit:qr_generator');
+
+// Text to Speech — guests get 3 free uses
+Route::get('/text-to-speech', [TextToSpeechController::class, 'index'])
+    ->name('text.tts')
+    ->middleware('guest.limit:text_to_speech');
+Route::post('/text-to-speech/generate', [TextToSpeechController::class, 'generate'])
+    ->name('tts.generate')
+    ->middleware('guest.limit:text_to_speech');
+Route::get('/text-to-speech/download/{filename}', [TextToSpeechController::class, 'download'])
+    ->name('tts.download');
+
+// Speech to Text — guests get 3 free uses
+Route::get('/speech-to-text', [SpeechToTextController::class, 'index'])
+    ->name('stt.index')
+    ->middleware('guest.limit:speech_to_text');
+Route::post('/speech-to-text', [SpeechToTextController::class, 'transcribe'])
+    ->name('stt.transcribe')
+    ->middleware(['throttle:20,1', 'guest.limit:speech_to_text']);
+Route::post('/speech-to-text/ajax', [SpeechToTextController::class, 'transcribeAjax'])
+    ->name('stt.ajax')
+    ->middleware(['throttle:20,1', 'guest.limit:speech_to_text']);
+Route::get('/speech-to-text/languages', [SpeechToTextController::class, 'getLanguages'])
+    ->name('stt.languages');
+
+// ═══════════════════════════════════════════════════════════════════════
+// AUTHENTICATED ROUTES
+// ═══════════════════════════════════════════════════════════════════════
+
 Route::middleware(['auth', 'two_factor'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -68,20 +169,13 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
     Route::post('/api-test/paraphrase', [APITestController::class, 'testParaphrase'])->name('api.test.paraphrase');
     Route::post('/api-test/plagiarism', [APITestController::class, 'testPlagiarism'])->name('api.test.plagiarism');
 
-    // Plagiarism
-    Route::get('/plagiarism-check', [PlagiarismController::class, 'index'])->name('plagiarism.check')->middleware('feature:plagiarism_check');
-    Route::post('/plagiarism-check', [PlagiarismController::class, 'check'])->middleware(['throttle:20,1', 'feature:plagiarism_check']);
-    Route::post('/plagiarism-check/ajax', [PlagiarismController::class, 'checkAjax'])->name('plagiarism.check.ajax')->middleware(['throttle:20,1', 'feature:plagiarism_check']);
+    // Plagiarism (auth versions — history, removal, feedback)
     Route::get('/plagiarism-removal', [PlagiarismController::class, 'removal'])->name('plagiarism.removal')->middleware('feature:plagiarism_removal');
     Route::post('/plagiarism-removal', [PlagiarismController::class, 'remove'])->middleware(['throttle:20,1', 'feature:plagiarism_removal']);
     Route::post('/plagiarism-removal/ajax', [PlagiarismController::class, 'removeAjax'])->name('plagiarism.remove.ajax')->middleware(['throttle:20,1', 'feature:plagiarism_removal']);
-    Route::get('/plagiarism-check/recent/ajax', [PlagiarismController::class, 'recentAjax'])->name('plagiarism.recent.ajax')->middleware('feature:plagiarism_check');
 
-    // AI Detection
-    Route::get('/ai-detection', [TextAnalysisController::class, 'index'])->name('ai.detection')->middleware('feature:ai_detection');
-    Route::post('/ai-detection', [TextAnalysisController::class, 'detect'])->middleware(['throttle:30,1', 'feature:ai_detection']);
-    Route::post('/ai-detection/ajax', [TextAnalysisController::class, 'detectAIAjax'])->name('ai.detection.ajax')->middleware(['throttle:30,1', 'feature:ai_detection']);
-    Route::get('/ai-detection/recent/ajax', function() { return response()->json(['detections' => []]); })->name('ai.detection.recent.ajax')->middleware('feature:ai_detection');
+    // AI Detection (auth versions — feedback)
+    Route::post('/ai-detection/{id}/feedback', [AIDetectionController::class, 'feedback'])->name('ai.detection.feedback')->middleware('throttle:60,1');
 
     // AI Humanizer
     Route::get('/ai-humanizer', [AIHumanizerController::class, 'index'])->name('humanizer.index')->middleware('feature:ai_humanizer');
@@ -89,33 +183,10 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
     Route::post('/ai-humanizer/ajax', [AIHumanizerController::class, 'humanizeAjax'])->name('humanizer.ajax')->middleware(['throttle:30,1', 'feature:ai_humanizer']);
     Route::post('/ai-humanizer/compare', [AIHumanizerController::class, 'compare'])->name('humanizer.compare')->middleware('feature:ai_humanizer');
 
-    // Text Analysis
-    Route::get('/text-summary', [TextAnalysisController::class, 'summary'])->name('text.summary')->middleware('feature:text_summary');
-    Route::post('/text-summary', [TextAnalysisController::class, 'summarize'])->middleware('feature:text_summary');
-    Route::post('/text-summary/ajax', [TextAnalysisController::class, 'summarizeAjax'])->name('text.summary.ajax')->middleware(['throttle:30,1', 'feature:text_summary']);
-    Route::get('/sentiment-analysis', [TextAnalysisController::class, 'sentiment'])->name('sentiment.analysis')->middleware('feature:sentiment_analysis');
-    Route::post('/sentiment-analysis', [TextAnalysisController::class, 'analyze'])->middleware('feature:sentiment_analysis');
-    Route::post('/sentiment-analysis/ajax', [TextAnalysisController::class, 'analyzeSentimentAjax'])->name('sentiment.analysis.ajax')->middleware(['throttle:30,1', 'feature:sentiment_analysis']);
-    Route::get('/text-statistics', [TextAnalysisController::class, 'statistics'])->name('text.statistics')->middleware('feature:text_statistics');
-    Route::post('/text-statistics', [TextAnalysisController::class, 'calculate'])->middleware('feature:text_statistics');
-    Route::post('/text-statistics/ajax', [TextAnalysisController::class, 'getStatisticsAjax'])->name('text.statistics.ajax')->middleware(['throttle:30,1', 'feature:text_statistics']);
-
-    // Tools
-    Route::get('/url-shortener', [URLShortenerController::class, 'index'])->name('url.shortener')->middleware('feature:url_shortener');
-    Route::post('/url-shortener', [URLShortenerController::class, 'shorten'])->middleware('feature:url_shortener');
-    Route::get('/qr-generator', [QRGeneratorController::class, 'index'])->name('qr.generator')->middleware('feature:qr_generator');
-    Route::post('/qr-generator', [QRGeneratorController::class, 'generate'])->middleware('feature:qr_generator');
-
-    // Audio
-    Route::get('/text-to-speech', [TextToSpeechController::class, 'index'])->name('text.tts')->middleware('feature:text_to_speech');
-    Route::post('/text-to-speech/generate', [TextToSpeechController::class, 'generate'])->name('tts.generate')->middleware('feature:text_to_speech');
-    Route::get('/text-to-speech/download/{filename}', [TextToSpeechController::class, 'download'])->name('tts.download');
+    // Audio (auth-only: history, show, edit, export, delete)
     Route::post('/text-to-speech/clone', [TextToSpeechController::class, 'cloneVoice'])->name('tts.clone')->middleware('feature:text_to_speech');
-    Route::get('/speech-to-text', [SpeechToTextController::class, 'index'])->name('stt.index')->middleware('feature:speech_to_text');
-    Route::post('/speech-to-text', [SpeechToTextController::class, 'transcribe'])->name('stt.transcribe')->middleware(['throttle:20,1', 'feature:speech_to_text']);
-    Route::post('/speech-to-text/ajax', [SpeechToTextController::class, 'transcribeAjax'])->name('stt.ajax')->middleware(['throttle:20,1', 'feature:speech_to_text']);
+    Route::get('/audio-recorder', function() { return view('features.audio-recorder'); })->name('audio.recorder')->middleware('feature:speech_to_text');
     Route::post('/speech-to-text/detect-language', [SpeechToTextController::class, 'detectLanguage'])->name('stt.detect-language')->middleware('feature:speech_to_text');
-    Route::get('/speech-to-text/languages', [SpeechToTextController::class, 'getLanguages'])->name('stt.languages');
     Route::get('/speech-to-text/history', [SpeechToTextController::class, 'history'])->name('stt.history')->middleware('feature:speech_to_text');
     Route::get('/speech-to-text/{transcription}', [SpeechToTextController::class, 'show'])->name('stt.show')->middleware('feature:speech_to_text');
     Route::get('/speech-to-text/{transcription}/edit', [SpeechToTextController::class, 'edit'])->name('stt.edit')->middleware('feature:speech_to_text');

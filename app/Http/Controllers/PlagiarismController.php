@@ -161,10 +161,8 @@ class PlagiarismController extends Controller
             // Local document check failed
         }
 
-        // Fallback: if no external sources found, generate a realistic score based on text analysis
-        if ($similarityScore === 0 && empty($matches)) {
-            $similarityScore = $this->generateFallbackScore($text, $aiDetectionResult);
-        }
+        // No sources found — score is genuinely 0, do NOT fabricate a number
+        // (removed fake fallback score that was misleading users)
 
         $isPlagiarized = ($similarityScore * 100) >= $threshold || ($aiDetectionResult['is_ai_generated'] ?? false);
 

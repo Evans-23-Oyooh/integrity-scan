@@ -286,6 +286,17 @@
                     </div>
                 @endif
 
+                @if(session('guest_limit_message'))
+                    <div style="background:#fef3c7; border-left:4px solid #f59e0b; color:#92400e; padding:14px 18px; font-size:13px; margin-bottom:0;">
+                        <i class="fas fa-lock" style="margin-right:8px;"></i>
+                        {{ session('guest_limit_message') }}
+                        &nbsp;
+                        <a href="{{ route('register') }}" style="color:#059669; font-weight:700;">Create free account →</a>
+                    </div>
+                @endif
+
+                @includeIf('components.guest-limit-banner')
+
                 @yield('content')
             </div>
 
@@ -596,5 +607,37 @@
     </script>
     @endif
     @endif
+
+<script>
+// Global AJAX interceptor — catches guest limit responses from any feature
+(function () {
+    var origFetch = window.fetch;
+    window.fetch = function () {
+        return origFetch.apply(this, arguments).then(function (response) {
+            var clone = response.clone();
+            clone.json().then(function (data) {
+                if (data && data.guest_limit_reached) {
+                    var modal = document.getElementById('guest-limit-modal');
+                    if (modal) modal.style.display = 'flex';
+                }
+            }).catch(function () {});
+            return response;
+        });
+    };
+
+    // Also intercept jQuery AJAX if present
+    if (window.jQuery) {
+        jQuery(document).ajaxComplete(function (event, xhr) {
+            try {
+                var data = JSON.parse(xhr.responseText);
+                if (data && data.guest_limit_reached) {
+                    var modal = document.getElementById('guest-limit-modal');
+                    if (modal) modal.style.display = 'flex';
+                }
+            } catch (e) {}
+        });
+    }
+})();
+</script>
 </body>
 </html>
