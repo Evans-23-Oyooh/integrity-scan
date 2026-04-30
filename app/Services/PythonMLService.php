@@ -71,7 +71,7 @@ class PythonMLService
 
     public function analyzeSentiment(string $text): ?array
     {
-        $result = $this->call('POST', 'http://localhost:8006/analyze', ['text' => $text]);
+        $result = $this->call('POST', "{$this->pythonBase}/analyze", ['text' => $text]);
         if (!$result) return null;
 
         return [
@@ -94,7 +94,7 @@ class PythonMLService
 
     public function summarize(string $text, int $maxLength = 150, int $minLength = 40): ?array
     {
-        $result = $this->call('POST', 'http://localhost:8005/summarize', [
+        $result = $this->call('POST', "{$this->pythonBase}/summarize", [
             'text'         => $text,
             'max_length'   => $maxLength,
             'min_length'   => $minLength,
@@ -119,7 +119,7 @@ class PythonMLService
      */
     public function detectPlagiarism(string $text, array $documents, float $threshold = 0.50): ?array
     {
-        $result = $this->call('POST', 'http://localhost:8002/detect', [
+        $result = $this->call('POST', "{$this->pythonBase}/detect", [
             'text'       => $text,
             'documents'  => $documents,
             'check_web'  => false,
@@ -144,7 +144,7 @@ class PythonMLService
      */
     public function detectPlagiarismFromInternet(string $text): ?array
     {
-        $result = $this->call('POST', 'http://localhost:8002/detect', [
+        $result = $this->call('POST', "{$this->pythonBase}/detect", [
             'text'      => $text,
             'documents' => [],
             'check_web' => true,
@@ -173,7 +173,7 @@ class PythonMLService
 
     public function paraphrase(string $text, string $intensity = 'moderate', string $method = 'paraphrase'): ?array
     {
-        $result = $this->call('POST', 'http://localhost:8001/paraphrase', [
+        $result = $this->call('POST', "{$this->pythonBase}/paraphrase", [
             'text'      => $text,
             'intensity' => $intensity,
             'mode'      => 'standard',

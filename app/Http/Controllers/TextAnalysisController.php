@@ -318,7 +318,22 @@ class TextAnalysisController extends Controller
             $request->validate(['text' => 'required|string|min:10']);
 
             $text = trim($request->input('text'));
-            $result = $this->railwayAI->detectAI($text);
+            
+            // Try Railway/Render service first
+            $result = null;
+            if ($this->railwayAI) {
+                $result = $this->railwayAI->detectAI($text);
+                // If service returned an error, fall back to PHP detector
+                if (isset($result['error']) && $result['error']) {
+                    $result = null;
+                }
+            }
+            
+            // Fallback to PHP-based detector if service unavailable
+            if (!$result) {
+                $detector = new \App\Services\AIDetector();
+                $result = $detector->detectAI($text);
+            }
             
             // Track accuracy
             $this->accuracyTracker->trackAnalysis('ai_detection', $result);
@@ -328,6 +343,7 @@ class TextAnalysisController extends Controller
 
             return response()->json($result);
         } catch (\Exception $e) {
+            \Log::error('AI Detection AJAX error', ['error' => $e->getMessage()]);
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
@@ -341,7 +357,22 @@ class TextAnalysisController extends Controller
             $request->validate(['text' => 'required|string|min:10']);
 
             $text = trim($request->input('text'));
-            $result = $this->railwayAI->detectAI($text);
+            
+            // Try Railway/Render service first
+            $result = null;
+            if ($this->railwayAI) {
+                $result = $this->railwayAI->detectAI($text);
+                // If service returned an error, fall back to PHP detector
+                if (isset($result['error']) && $result['error']) {
+                    $result = null;
+                }
+            }
+            
+            // Fallback to PHP-based detector if service unavailable
+            if (!$result) {
+                $detector = new \App\Services\AIDetector();
+                $result = $detector->detectAI($text);
+            }
 
             return view('features.ai-detection-result', [
                 'text' => $text,
