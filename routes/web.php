@@ -22,6 +22,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\BillingAuditController;
 use App\Http\Controllers\Admin\APIManagementController;
+use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\API\InternalAPIController;
 use App\Http\Controllers\AIHumanizerController;
 use App\Http\Controllers\AIDetectionController;
@@ -32,6 +33,9 @@ use App\Models\Form;
 Route::get('/', function () {
     return view('home');
 });
+
+// Sitemap
+Route::get('/sitemap.xml', [App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
 
 // CSRF Token refresh endpoint
 Route::get('/csrf-token', function () {
@@ -50,11 +54,6 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 Route::post('/register', [AuthController::class, 'register']);
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
-// CSRF Token Refresh
-Route::get('/csrf-token', function () {
-    return response()->json(['token' => csrf_token()]);
-});
-
 // Email Verification Routes
 Route::get('/email/verify', [AuthController::class, 'showEmailVerifyForm'])->name('email.verify.form');
 Route::post('/email/verify', [AuthController::class, 'verifyEmail'])->name('email.verify');
@@ -64,20 +63,20 @@ Route::post('/email/resend', [AuthController::class, 'resendVerificationCode'])-
 // GUEST-ACCESSIBLE FEATURES (3 free uses per feature, then login prompt)
 // ═══════════════════════════════════════════════════════════════════════
 
-// Plagiarism Check — guests get 3 free checks
+// Plagiarism Check — guests get 2 free checks
 Route::get('/plagiarism-check', [PlagiarismController::class, 'index'])
     ->name('plagiarism.check')
     ->middleware('guest.limit:plagiarism_check');
 Route::post('/plagiarism-check', [PlagiarismController::class, 'check'])
-    ->middleware(['throttle:20,1', 'guest.limit:plagiarism_check']);
+    ->middleware(['throttle:20,1', 'guest.limit:plagiarism_check', 'feature:plagiarism_check']);
 Route::post('/plagiarism-check/ajax', [PlagiarismController::class, 'checkAjax'])
     ->name('plagiarism.check.ajax')
-    ->middleware(['throttle:20,1', 'guest.limit:plagiarism_check']);
+    ->middleware(['throttle:20,1', 'guest.limit:plagiarism_check', 'feature:plagiarism_check']);
 Route::get('/plagiarism-check/recent/ajax', function () {
     return response()->json(['checks' => []]);
 })->name('plagiarism.recent.ajax');
 
-// AI Detection — guests get 3 free checks
+// AI Detection — guests get 2 free checks
 Route::get('/ai-detection', [TextAnalysisController::class, 'index'])
     ->name('ai.detection')
     ->middleware('guest.limit:ai_detection');
@@ -230,6 +229,10 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
     Route::put('/forms/{form}', [FormBuilderController::class, 'update'])->name('forms.update');
     Route::delete('/forms/{form}', [FormBuilderController::class, 'destroy'])->name('forms.destroy');
     Route::post('/forms/{form}/toggle', [FormBuilderController::class, 'toggleStatus'])->name('forms.toggle');
+    Route::put('/forms/{form}/settings', [FormBuilderController::class, 'updateSettings'])->name('forms.settings.update');
+    Route::get('/forms/{form}/collaborators', [FormBuilderController::class, 'getCollaborators'])->name('forms.collaborators.index');
+    Route::post('/forms/{form}/collaborators', [FormBuilderController::class, 'addCollaborator'])->name('forms.collaborators.add');
+    Route::delete('/forms/{form}/collaborators/{collaborator}', [FormBuilderController::class, 'removeCollaborator'])->name('forms.collaborators.remove');
     Route::get('/forms/{form}/responses', [FormBuilderController::class, 'responses'])->name('forms.responses');
     Route::get('/forms/{form}/export', [FormBuilderController::class, 'exportResponses'])->name('forms.export');
 
@@ -312,6 +315,18 @@ Route::middleware(['auth', 'two_factor'])->group(function () {
         Route::get('/api/logs/fetch', [APIManagementController::class, 'fetchLogs'])->name('api.logs.fetch');
         Route::post('/api/update', [APIManagementController::class, 'update'])->name('api.update');
         Route::post('/api/test/{key}', [APIManagementController::class, 'testAPI'])->name('api.test');
+        
+        // Blog/Newsletter Management
+        Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+        Route::get('/blog/create', [BlogController::class, 'create'])->name('blog.create');
+        Route::post('/blog', [BlogController::class, 'store'])->name('blog.store');
+        Route::get('/blog/{post}/edit', [BlogController::class, 'edit'])->name('blog.edit');
+        Route::get('/blog/{post}/preview', [BlogController::class, 'preview'])->name('blog.preview');
+        Route::get('/blog/{post}/replies', [BlogController::class, 'showReplies'])->name('blog.replies');
+        Route::get('/blog/{post}/send', [BlogController::class, 'showSendForm'])->name('blog.send');
+        Route::post('/blog/{post}/send', [BlogController::class, 'sendEmail'])->name('blog.send.post');
+        Route::put('/blog/{post}', [BlogController::class, 'update'])->name('blog.update');
+        Route::delete('/blog/{post}', [BlogController::class, 'destroy'])->name('blog.destroy');
     });
 });
 

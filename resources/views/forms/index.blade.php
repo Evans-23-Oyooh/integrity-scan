@@ -168,6 +168,98 @@
         cursor: pointer;
         font-size: 11px;
     }
+    .btn-settings { background: #e0e7ff; color: #3730a3; }
+    .btn-settings:hover { background: #c7d2fe; }
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        align-items: center;
+        justify-content: center;
+    }
+    .modal.show { display: flex; }
+    .modal-content {
+        background: white;
+        border-radius: 12px;
+        padding: 30px;
+        max-width: 500px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f3f4f6;
+    }
+    .modal-header h3 { margin: 0; font-size: 18px; color: #1a1a1a; }
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #6b7280;
+        padding: 0;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .form-group {
+        margin-bottom: 20px;
+    }
+    .form-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 8px;
+    }
+    .form-group input[type="text"],
+    .form-group input[type="number"],
+    .form-group input[type="email"] {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+    .form-group input[type="checkbox"] {
+        margin-right: 8px;
+    }
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        font-size: 13px;
+        color: #374151;
+        cursor: pointer;
+    }
+    .help-text {
+        font-size: 12px;
+        color: #6b7280;
+        margin-top: 5px;
+    }
+    .btn-save {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 6px;
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+        width: 100%;
+    }
+    .btn-save:hover { opacity: 0.9; }
 </style>
 
 <div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
@@ -199,9 +291,16 @@
 
     <div class="action-bar">
         <h2 style="margin: 0; font-size: 16px; color: #1a1a1a;">All Forms</h2>
-        <a href="{{ route('forms.create') }}" class="btn-create">
-            <i class="fas fa-plus"></i> Create New Form
-        </a>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <a href="{{ route('forms.templates') }}" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; padding: 12px 24px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;"
+               onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(139, 92, 246, 0.3)'"
+               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                <i class="fas fa-th-large"></i> Use Form Templates
+            </a>
+            <a href="{{ route('forms.create') }}" class="btn-create">
+                <i class="fas fa-plus"></i> Create New Form
+            </a>
+        </div>
     </div>
 
     @if($forms->count() > 0)
@@ -251,6 +350,12 @@
                 <a href="{{ route('forms.responses', $form->id) }}" class="btn-action btn-responses">
                     <i class="fas fa-chart-bar"></i> Responses
                 </a>
+                <button onclick="openSettings('{{ $form->id }}', {{ json_encode($form->settings ?? []) }})" class="btn-action btn-settings">
+                    <i class="fas fa-cog"></i> Settings
+                </button>
+                <button onclick="openCollaborators('{{ $form->id }}', '{{ $form->title }}')" class="btn-action" style="background: #dbeafe; color: #1e40af;">
+                    <i class="fas fa-users"></i> Collaborators
+                </button>
                 <form action="{{ route('forms.toggle', $form->id) }}" method="POST" style="display: inline;">
                     @csrf
                     <button type="submit" class="btn-action" style="background: {{ $form->is_active ? '#fef3c7' : '#d1fae5' }}; color: {{ $form->is_active ? '#92400e' : '#065f46' }};">
@@ -286,7 +391,249 @@
     @endif
 </div>
 
+{{-- Settings Modal --}}
+<div id="settingsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-cog"></i> Form Settings</h3>
+            <button class="modal-close" onclick="closeSettings()">&times;</button>
+        </div>
+        <form id="settingsForm" method="POST">
+            @csrf
+            @method('PUT')
+            
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="send_email_to_respondent" id="send_email_to_respondent">
+                    Send confirmation email to respondent
+                </label>
+                <div class="help-text">Respondents will receive a copy of their submission via email</div>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="send_email_to_owner" id="send_email_to_owner">
+                    Notify me when someone submits
+                </label>
+                <div class="help-text">You'll receive an email notification for each new response</div>
+            </div>
+
+            <div class="form-group">
+                <label for="max_submissions">Maximum submissions per user</label>
+                <input type="number" name="max_submissions" id="max_submissions" min="1" max="100" placeholder="Unlimited">
+                <div class="help-text">Leave empty for unlimited submissions. Set a number to limit resubmissions.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="submission_message">Custom thank you message</label>
+                <input type="text" name="submission_message" id="submission_message" placeholder="Thank you for your submission!">
+                <div class="help-text">Message shown to users after successful submission</div>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="require_email" id="require_email">
+                    Require respondent email address
+                </label>
+                <div class="help-text">Force users to provide their email before submitting</div>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="collect_ip" id="collect_ip">
+                    Collect IP addresses
+                </label>
+                <div class="help-text">Store respondent IP addresses for security and analytics</div>
+            </div>
+
+            <button type="submit" class="btn-save">
+                <i class="fas fa-save"></i> Save Settings
+            </button>
+        </form>
+    </div>
+</div>
+
+{{-- Collaborators Modal --}}
+<div id="collaboratorsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-users"></i> Manage Collaborators</h3>
+            <button class="modal-close" onclick="closeCollaborators()">&times;</button>
+        </div>
+        
+        <div style="margin-bottom: 20px;">
+            <p style="font-size: 13px; color: #6b7280; margin: 0 0 16px;">Add collaborators to help manage this form. Editors can edit the form and view responses, while viewers can only view responses.</p>
+            
+            <form id="addCollaboratorForm" onsubmit="addCollaborator(event)">
+                <div class="form-group">
+                    <label for="collaborator_email">Email Address</label>
+                    <input type="email" name="collaborator_email" id="collaborator_email" placeholder="colleague@example.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="collaborator_role">Role</label>
+                    <select name="collaborator_role" id="collaborator_role" style="width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px;">
+                        <option value="editor">Editor - Can edit form and view responses</option>
+                        <option value="viewer">Viewer - Can only view responses</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-user-plus"></i> Add Collaborator
+                </button>
+            </form>
+        </div>
+        
+        <div style="border-top: 2px solid #f3f4f6; padding-top: 20px;">
+            <h4 style="font-size: 14px; font-weight: 600; color: #374151; margin: 0 0 12px;">Current Collaborators</h4>
+            <div id="collaboratorsList" style="max-height: 300px; overflow-y: auto;">
+                <div style="text-align: center; padding: 20px; color: #9ca3af; font-size: 13px;">
+                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
+let currentFormId = null;
+let currentFormIdForCollaborators = null;
+
+function openSettings(formId, settings) {
+    currentFormId = formId;
+    const modal = document.getElementById('settingsModal');
+    const form = document.getElementById('settingsForm');
+    
+    // Set form action
+    form.action = `/forms/${formId}/settings`;
+    
+    // Populate form with current settings
+    document.getElementById('send_email_to_respondent').checked = settings.send_email_to_respondent || false;
+    document.getElementById('send_email_to_owner').checked = settings.send_email_to_owner || false;
+    document.getElementById('max_submissions').value = settings.max_submissions || '';
+    document.getElementById('submission_message').value = settings.submission_message || '';
+    document.getElementById('require_email').checked = settings.require_email || false;
+    document.getElementById('collect_ip').checked = settings.collect_ip || false;
+    
+    modal.classList.add('show');
+}
+
+function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('show');
+}
+
+function openCollaborators(formId, formTitle) {
+    currentFormIdForCollaborators = formId;
+    const modal = document.getElementById('collaboratorsModal');
+    modal.classList.add('show');
+    loadCollaborators(formId);
+}
+
+function closeCollaborators() {
+    document.getElementById('collaboratorsModal').classList.remove('show');
+}
+
+async function loadCollaborators(formId) {
+    const list = document.getElementById('collaboratorsList');
+    
+    try {
+        const response = await fetch(`/forms/${formId}/collaborators`);
+        const data = await response.json();
+        
+        if (data.collaborators.length === 0) {
+            list.innerHTML = '<div style="text-align: center; padding: 20px; color: #9ca3af; font-size: 13px;"><i class="fas fa-users-slash"></i> No collaborators yet</div>';
+            return;
+        }
+        
+        list.innerHTML = data.collaborators.map(collab => `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f9fafb; border-radius: 6px; margin-bottom: 8px;">
+                <div>
+                    <div style="font-size: 13px; font-weight: 600; color: #374151;">${collab.user.name}</div>
+                    <div style="font-size: 12px; color: #6b7280;">${collab.user.email}</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 11px; padding: 4px 8px; background: ${collab.role === 'editor' ? '#dbeafe' : '#fef3c7'}; color: ${collab.role === 'editor' ? '#1e40af' : '#92400e'}; border-radius: 4px; font-weight: 600; text-transform: uppercase;">${collab.role}</span>
+                    <button onclick="removeCollaborator(${formId}, ${collab.id})" style="background: #fee2e2; color: #991b1b; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600;">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        list.innerHTML = '<div style="text-align: center; padding: 20px; color: #dc2626; font-size: 13px;"><i class="fas fa-exclamation-circle"></i> Failed to load collaborators</div>';
+    }
+}
+
+async function addCollaborator(event) {
+    event.preventDefault();
+    
+    const email = document.getElementById('collaborator_email').value;
+    const role = document.getElementById('collaborator_role').value;
+    const formId = currentFormIdForCollaborators;
+    
+    try {
+        const response = await fetch(`/forms/${formId}/collaborators`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ email, role })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            alert(data.message || 'Failed to add collaborator');
+            return;
+        }
+        
+        document.getElementById('addCollaboratorForm').reset();
+        loadCollaborators(formId);
+        alert('Collaborator added successfully!');
+    } catch (error) {
+        alert('Failed to add collaborator. Please try again.');
+    }
+}
+
+async function removeCollaborator(formId, collaboratorId) {
+    if (!confirm('Remove this collaborator?')) return;
+    
+    try {
+        const response = await fetch(`/forms/${formId}/collaborators/${collaboratorId}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            alert('Failed to remove collaborator');
+            return;
+        }
+        
+        loadCollaborators(formId);
+        alert('Collaborator removed successfully!');
+    } catch (error) {
+        alert('Failed to remove collaborator. Please try again.');
+    }
+}
+
+// Close modal when clicking outside
+document.getElementById('settingsModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeSettings();
+    }
+});
+
+document.getElementById('collaboratorsModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeCollaborators();
+    }
+});
+
 function copyUrl(url) {
     navigator.clipboard.writeText(url).then(function() {
         alert('Form URL copied to clipboard!');

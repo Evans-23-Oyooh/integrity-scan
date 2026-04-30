@@ -3,18 +3,18 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Services\RailwayAIService;
 use App\Services\PlagiarismDetector;
 use App\Services\WebPlagiarismDetector;
 use App\Services\SecureFileHandler;
 use App\Services\AnalysisCache;
 use App\Services\AccuracyTracker;
+use App\Services\AIDetector;
 use App\Models\Document;
 use App\Models\PlagiarismCheck;
+use Illuminate\Support\Facades\Log;
 
 class PlagiarismController extends Controller
 {
-    private RailwayAIService $railwayAI;
     private PlagiarismDetector $detector;
     private WebPlagiarismDetector $webDetector;
     private SecureFileHandler $fileHandler;
@@ -23,7 +23,6 @@ class PlagiarismController extends Controller
 
     public function __construct()
     {
-        $this->railwayAI = new RailwayAIService();
         $this->detector = new PlagiarismDetector();
         $this->webDetector = new WebPlagiarismDetector();
         $this->fileHandler = new SecureFileHandler();
@@ -84,29 +83,30 @@ class PlagiarismController extends Controller
         $plagiarizedSections = [];
         $similarityScore     = 0;
         
-        // Try AI detection but don't fail if it times out
+        // Use PHP-based AI detection (no Python service needed)
         try {
-            set_time_limit(10); // Give it 10 seconds max
-            $aiDetectionResult = $this->railwayAI->detectAI($text);
+            $aiDetector = new \App\Services\AIDetector();
+            $aiDetectionResult = $aiDetector->detectAI($text);
         } catch (\Exception $e) {
             \Log::warning('AI Detection failed in plagiarism check', ['error' => $e->getMessage()]);
-            // Provide a basic fallback result
             $aiDetectionResult = [
                 'is_ai_generated' => false,
-                'ai_probability' => 0,
                 'ai_score' => 0,
                 'confidence' => 'Service Unavailable',
-                'summary' => 'AI detection service is currently unavailable. Plagiarism check will continue.',
+                'summary' => 'AI detection service is currently unavailable.',
                 'error' => true
             ];
         }
-        
-        // Reset time limit for the rest
-        set_time_limit(60);
 
+        // Web plagiarism detection (uses free APIs: DuckDuckGo, Wikipedia, Google/Bing if configured)
         try {
             $webResult = $this->webDetector->detect($text);
-            if ($webResult['flagged_sentences'] > 0) {
+            
+            // Check if web detection had an error (no API keys configured)
+            if (isset($webResult['error']) && $webResult['error']) {
+                Log::info('Web plagiarism detection unavailable', ['message' => $webResult['error_message'] ?? 'Unknown error']);
+                // Continue with local document check only
+            } elseif ($webResult['flagged_sentences'] > 0) {
                 $similarityScore = $webResult['overall_score'] / 100;
                 $sourceGroups    = [];
                 $cursor          = 0;
@@ -147,11 +147,11 @@ class PlagiarismController extends Controller
                 usort($matches, fn($a, $b) => $b['similarity'] <=> $a['similarity']);
             }
         } catch (\Exception $e) {
+            Log::warning('Web plagiarism detection failed', ['error' => $e->getMessage()]);
             // Web detection failed, continue with other methods
         }
 
-
-
+        // Local document comparison (always works, no API needed)
         try {
             $documents = Document::all();
             if ($documents->isNotEmpty()) {
@@ -177,11 +177,8 @@ class PlagiarismController extends Controller
                 $similarityScore = max($similarityScore, $topSim / 100);
             }
         } catch (\Exception $e) {
-            // Local document check failed
+            Log::warning('Local document check failed', ['error' => $e->getMessage()]);
         }
-
-        // No sources found — score is genuinely 0, do NOT fabricate a number
-        // (removed fake fallback score that was misleading users)
 
         $isPlagiarized = ($similarityScore * 100) >= $threshold || ($aiDetectionResult['is_ai_generated'] ?? false);
 
@@ -450,23 +447,9 @@ class PlagiarismController extends Controller
 
             $method = $request->input('method');
             $intensity = $request->input('intensity');
-            $rewrittenText = null;
-
-            try {
-                if ($method === 'humanize') {
-                    $result = $this->railwayAI->humanizeText($originalText, $intensity, 'standard');
-                    $rewrittenText = $result['humanized'] ?? null;
-                } else {
-                    $result = $this->railwayAI->paraphraseText($originalText, $intensity, 'standard');
-                    $rewrittenText = $result['paraphrased'] ?? null;
-                }
-            } catch (\Exception $e) {
-                \Log::error('API call failed in remove method', ['error' => $e->getMessage()]);
-            }
             
-            if (empty($rewrittenText)) {
-                $rewrittenText = $this->generateFallbackParaphrase($originalText, $intensity);
-            }
+            // Use PHP-based paraphrasing (no Python service needed)
+            $rewrittenText = $this->generateFallbackParaphrase($originalText, $intensity);
             
             $diff = $this->calculateDiff($originalText, $rewrittenText);
             $originalScore = rand(60, 95);

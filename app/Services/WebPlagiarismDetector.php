@@ -41,6 +41,15 @@ class WebPlagiarismDetector
      */
     public function detect(string $text): array
     {
+        // Check if any search API is configured
+        if (!$this->googleApiKey && !$this->bingApiKey) {
+            Log::warning('Web plagiarism detection skipped - no search API configured');
+            return array_merge($this->emptyResult(), [
+                'error' => true,
+                'error_message' => 'Web plagiarism detection requires a search API key. Please configure GOOGLE_SEARCH_API_KEY, BING_SEARCH_API_KEY, or SERPAPI_API_KEY in your .env file.'
+            ]);
+        }
+
         $sentences = $this->splitSentences($text);
         $sentences = array_values(array_filter($sentences, fn($s) => str_word_count($s) >= 6));
 
@@ -249,10 +258,31 @@ class WebPlagiarismDetector
     private function searchFallback(string $phrase): ?array
     {
         try {
+            // Try DuckDuckGo first
+            $ddgResults = $this->searchDuckDuckGo($phrase);
+            if ($ddgResults) return $ddgResults;
+
+            // Try Wikipedia as fallback
+            $wikiResults = $this->searchWikipedia($phrase);
+            if ($wikiResults) return $wikiResults;
+
+            return null;
+        } catch (\Exception $e) {
+            Log::warning('Fallback search failed', ['error' => $e->getMessage()]);
+            return null;
+        }
+    }
+
+    /**
+     * Search DuckDuckGo HTML (no API key needed)
+     */
+    private function searchDuckDuckGo(string $phrase): ?array
+    {
+        try {
             $query    = urlencode('"' . $phrase . '"');
             $response = Http::timeout($this->timeout)
                 ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (compatible; PlagiarismChecker/1.0)',
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                     'Accept'     => 'text/html',
                 ])
                 ->get("https://html.duckduckgo.com/html/?q={$query}");
@@ -263,13 +293,19 @@ class WebPlagiarismDetector
             $results = [];
 
             // Extract result URLs and snippets from DDG HTML
-            preg_match_all('/<a[^>]+class="result__url"[^>]*>([^<]+)<\/a>/i', $html, $urlMatches);
+            preg_match_all('/<a[^>]+class="result__url"[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/i', $html, $urlMatches);
             preg_match_all('/<a[^>]+class="result__snippet"[^>]*>(.*?)<\/a>/is', $html, $snippetMatches);
 
             $urls     = $urlMatches[1]   ?? [];
             $snippets = $snippetMatches[1] ?? [];
 
             foreach ($urls as $i => $url) {
+                // Decode DDG redirect URL
+                if (strpos($url, 'uddg=') !== false) {
+                    parse_str(parse_url($url, PHP_URL_QUERY), $params);
+                    $url = urldecode($params['uddg'] ?? $url);
+                }
+                
                 $url = trim($url);
                 if (!str_starts_with($url, 'http')) {
                     $url = 'https://' . $url;
@@ -286,7 +322,49 @@ class WebPlagiarismDetector
             return empty($results) ? null : $results;
 
         } catch (\Exception $e) {
-            Log::warning('DDG fallback search failed', ['error' => $e->getMessage()]);
+            Log::warning('DDG search failed', ['error' => $e->getMessage()]);
+            return null;
+        }
+    }
+
+    /**
+     * Search Wikipedia (no API key needed)
+     */
+    private function searchWikipedia(string $phrase): ?array
+    {
+        try {
+            $query = urlencode($phrase);
+            $response = Http::timeout($this->timeout)
+                ->get("https://en.wikipedia.org/w/api.php", [
+                    'action' => 'query',
+                    'list' => 'search',
+                    'srsearch' => $phrase,
+                    'format' => 'json',
+                    'srlimit' => 5,
+                ]);
+
+            if (!$response->successful()) return null;
+
+            $data = $response->json();
+            $results = [];
+
+            foreach (($data['query']['search'] ?? []) as $item) {
+                $title = $item['title'] ?? '';
+                $snippet = strip_tags($item['snippet'] ?? '');
+                $url = 'https://en.wikipedia.org/wiki/' . urlencode(str_replace(' ', '_', $title));
+
+                $results[] = [
+                    'url' => $url,
+                    'source' => 'wikipedia.org',
+                    'snippet' => $snippet,
+                    'title' => $title,
+                ];
+            }
+
+            return empty($results) ? null : $results;
+
+        } catch (\Exception $e) {
+            Log::warning('Wikipedia search failed', ['error' => $e->getMessage()]);
             return null;
         }
     }

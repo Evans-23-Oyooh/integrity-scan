@@ -412,11 +412,27 @@
 
 <div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
     <!-- Header -->
-    <div class="header-section">
-        <h1 class="header-title">{{ $form->title }}</h1>
-        @if ($form->description)
-            <p class="header-description">{{ $form->description }}</p>
-        @endif
+    <div class="header-section" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h1 class="header-title">{{ $form->title }}</h1>
+            @if ($form->description)
+                <p class="header-description">{{ $form->description }}</p>
+            @endif
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <a href="{{ url('/f/' . $form->slug) }}" target="_blank" 
+               style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; border: 1px solid rgba(255,255,255,0.3);"
+               onmouseover="this.style.background='rgba(255,255,255,0.3)'"
+               onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                <i class="fas fa-eye"></i> View Form
+            </a>
+            <a href="{{ route('forms.index') }}" 
+               style="background: white; color: #059669; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;"
+               onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.15)'"
+               onmouseout="this.style.boxShadow='none'">
+                <i class="fas fa-arrow-left"></i> Back to Forms
+            </a>
+        </div>
     </div>
 
     <!-- Stats -->
@@ -953,10 +969,22 @@
                                     } else {
                                         $displayValue = $value;
                                     }
+                                    
+                                    // Check if this is a file field
+                                    $isFile = ($field['type'] ?? '') === 'file';
                                 @endphp
                                 <div class="field-item">
                                     <div class="field-label">{{ $field['label'] ?? $field['type'] }}</div>
-                                    <div class="field-value">{{ $displayValue ?: '(No response)' }}</div>
+                                    <div class="field-value">
+                                        @if($isFile && $displayValue)
+                                            <a href="{{ Storage::url($displayValue) }}" target="_blank" 
+                                               style="color: #10b981; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+                                                <i class="fas fa-file-download"></i> Download File
+                                            </a>
+                                        @else
+                                            {{ $displayValue ?: '(No response)' }}
+                                        @endif
+                                    </div>
                                 </div>
                             @endforeach
                         </div>

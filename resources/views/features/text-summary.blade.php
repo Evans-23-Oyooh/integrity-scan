@@ -264,7 +264,7 @@ summarizeBtn.addEventListener('click', async () => {
     document.getElementById('copyBtn').style.display = 'none';
 
     try {
-        const resp = await fetch('{{ route('text.summary') }}', {
+        const resp = await fetch('{{ route('text.summary.ajax') }}', {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json', 
@@ -278,7 +278,7 @@ summarizeBtn.addEventListener('click', async () => {
             })
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Server error');
+        if (!resp.ok) throw new Error(data.error_message || 'Server error');
         
         if (data.error || !data.summary) {
             throw new Error(data.error_message || 'Failed to generate summary. Please ensure the summarization service is running.');

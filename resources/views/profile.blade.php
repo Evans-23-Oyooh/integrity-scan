@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(Auth::user()->role === 'admin' ? 'layouts.admin' : 'layouts.app')
 @section('title', 'Profile Settings - IntegrityScan')
 @section('content')
 <style>

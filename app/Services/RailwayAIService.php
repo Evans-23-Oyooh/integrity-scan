@@ -116,16 +116,29 @@ class RailwayAIService
                 }
             }
 
+            // Get detailed error message from response
+            $errorDetail = $response->json('detail') ?? $response->body();
+            
             Log::warning('Summarization API failed', [
                 'status' => $response->status(),
-                'body' => $response->body()
+                'body' => $response->body(),
+                'detail' => $errorDetail
             ]);
+
+            // Provide user-friendly error messages
+            $errorMessage = 'Summarization service is currently unavailable. Please try again later.';
+            
+            if ($response->status() === 422 || stripos($errorDetail, 'too short') !== false) {
+                $errorMessage = 'Text is too short for summarization. Please provide at least 100 words.';
+            } elseif ($response->status() === 500) {
+                $errorMessage = 'Server error occurred. Please try again in a moment.';
+            }
 
             return [
                 'summary' => null,
                 'compression_ratio' => 0,
                 'error' => true,
-                'error_message' => 'Summarization service is currently unavailable. Please try again later.'
+                'error_message' => $errorMessage
             ];
         } catch (Exception $e) {
             Log::error('Summarization error', ['message' => $e->getMessage()]);
@@ -144,10 +157,18 @@ class RailwayAIService
     public function detectPlagiarism(string $text, array $documents): array
     {
         try {
+            // Format documents for the API
+            $formattedDocs = array_map(function($doc) {
+                return [
+                    'content' => $doc->content ?? '',
+                    'title' => $doc->title ?? '',
+                ];
+            }, $documents);
+
             $response = Http::timeout($this->timeout)
-                ->post("{$this->baseUrl}/plagiarism", [
+                ->post("{$this->baseUrl}/plagiarism-check", [
                     'text' => $text,
-                    'documents' => $documents
+                    'documents' => $formattedDocs
                 ]);
 
             if ($response->successful()) {
@@ -161,6 +182,7 @@ class RailwayAIService
 
             return [
                 'similarity_score' => 0,
+                'is_plagiarized' => false,
                 'matches' => [],
                 'error' => true
             ];
@@ -168,6 +190,7 @@ class RailwayAIService
             Log::error('Plagiarism Detection error', ['message' => $e->getMessage()]);
             return [
                 'similarity_score' => 0,
+                'is_plagiarized' => false,
                 'matches' => [],
                 'error' => true
             ];

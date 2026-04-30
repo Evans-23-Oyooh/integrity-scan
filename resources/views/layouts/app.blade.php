@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'IntegrityScan')</title>
+    
+    @include('components.seo-meta')
+    
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="{{ asset('css/mobile-responsive.css') }}" rel="stylesheet">
@@ -151,13 +153,10 @@
 </head>
 <body>
     <div class="navbar-top">
-        <a href="/" class="navbar-brand">
-            @if(!empty($appLogo))
-                <img src="{{ asset('storage/' . $appLogo) }}" alt="Logo"
-                     style="max-height: 32px; max-width: 130px; object-fit: contain; vertical-align: middle; margin-right: 6px;">
-            @else
-                <i class="fas fa-shield-alt" style="margin-right: 8px;"></i>IntegrityScan
-            @endif
+        <a href="/" class="navbar-brand" style="display: flex; align-items: center; gap: 12px;">
+            <img src="{{ asset('logo.png') }}" alt="VLA Softwares" 
+                 style="max-height: 40px; max-width: 180px; object-fit: contain; filter: brightness(0) invert(1);">
+            <span style="font-family: 'Google Sans', 'Roboto', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: white;">IntegrityScan</span>
         </a>
         <button class="menu-btn" id="menuBtn"><i class="fas fa-bars"></i></button>
     </div>
@@ -185,10 +184,7 @@
                 </a>
                 <a href="{{ route('ai.detection') }}" class="nav-link {{ request()->routeIs('ai.detection') ? 'active' : '' }}">
                     <i class="fas fa-robot"></i>AI Detection
-                    @php $ai = \App\Models\AIDetection::where('user_id', Auth::id())->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(); $aiPlan = \App\Models\SubscriptionPlan::where('slug', Auth::user()->subscription_plan ?? 'free')->value('features_access'); $aiLimit = is_array($aiPlan) ? ($aiPlan['ai_detection']['limit'] ?? 5) : 5; @endphp
-                    @if($aiLimit !== -1)<span style="margin-left:auto;font-size:10px;background:{{ $ai >= $aiLimit ? '#fee2e2' : '#f3f4f6' }};color:{{ $ai >= $aiLimit ? '#dc2626' : '#9ca3af' }};padding:2px 6px;border-radius:10px;font-weight:600;">{{ $ai }}/{{ $aiLimit }}</span>@endif
                 </a>
-                <a href="{{ route('text.summary') }}" class="nav-link {{ request()->routeIs('text.summary') ? 'active' : '' }}"><i class="fas fa-compress-alt"></i>Text Summary</a>
                 <a href="{{ route('sentiment.analysis') }}" class="nav-link {{ request()->routeIs('sentiment.analysis') ? 'active' : '' }}"><i class="fas fa-smile"></i>Sentiment Analysis</a>
                 <a href="{{ route('text.statistics') }}" class="nav-link {{ request()->routeIs('text.statistics') ? 'active' : '' }}"><i class="fas fa-chart-pie"></i>Text Statistics</a>
             </div>
@@ -203,13 +199,6 @@
                 <div class="nav-section-title">Audio Tools</div>
                 <a href="{{ route('text.tts') }}" class="nav-link"><i class="fas fa-volume-up"></i>Text to Speech</a>
                 <a href="{{ route('stt.index') }}" class="nav-link"><i class="fas fa-microphone"></i>Speech to Text</a>
-            </div>
-
-            <div class="nav-section">
-                <div class="nav-section-title">Documents</div>
-                <a href="{{ route('documents.create') }}" class="nav-link"><i class="fas fa-plus"></i>Add Document</a>
-                <a href="{{ route('documents.list') }}" class="nav-link"><i class="fas fa-file-alt"></i>Documents</a>
-                <a href="{{ route('analytics') }}" class="nav-link"><i class="fas fa-chart-bar"></i>Analytics</a>
             </div>
 
             <div class="nav-section">

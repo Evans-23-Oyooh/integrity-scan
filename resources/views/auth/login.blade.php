@@ -122,6 +122,10 @@
 
         <div class="card">
             <div class="header">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <img src="{{ asset('logo.png') }}" alt="VLA Softwares" 
+                         style="max-height: 60px; max-width: 200px; object-fit: contain; filter: hue-rotate(90deg) saturate(1.5) brightness(0.8);">
+                </div>
                 <div class="logo">IntegrityScan</div>
                 <div class="subtitle">Sign in to your account</div>
             </div>
@@ -168,6 +172,9 @@
 
             <div class="footer">
                 <p>Don't have an account? <a href="{{ route('register') }}">Create one</a></p>
+                <p style="margin-top: 12px; font-size: 12px; color: #9aa0a6;">
+                    Powered by <span style="color: #10b981; font-weight: 600;">VLA-Softwares</span>
+                </p>
             </div>
         </div>
     </div>

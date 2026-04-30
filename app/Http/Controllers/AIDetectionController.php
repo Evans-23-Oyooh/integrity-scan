@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Services\AIDetector;
-use App\Services\PythonMLService;
 use App\Services\SecureFileHandler;
 use App\Services\AnalysisCache;
 use App\Models\AIDetection;
@@ -12,14 +11,12 @@ use App\Models\AIDetection;
 class AIDetectionController extends Controller
 {
     private AIDetector $detector;
-    private PythonMLService $ml;
     private SecureFileHandler $fileHandler;
     private AnalysisCache $cache;
 
     public function __construct()
     {
         $this->detector = new AIDetector();
-        $this->ml = new PythonMLService();
         $this->fileHandler = new SecureFileHandler();
         $this->cache = new AnalysisCache();
     }
@@ -59,16 +56,10 @@ class AIDetectionController extends Controller
         if ($this->cache->has($text)) {
             $result = $this->cache->get($text);
         } else {
-            // Use Python ML model if available, fall back to PHP heuristics
-            if ($this->ml->isAvailable()) {
-                $mlResult = $this->ml->detectAI($text);
-            }
+            // Use PHP-based AI detection
+            $result = $this->detector->detectAI($text);
 
-            $result = isset($mlResult) && $mlResult !== null
-                ? $mlResult
-                : $this->detector->detectAI($text);
-
-            // Normalise: PHP service returns markers array; ML service does not
+            // Ensure markers array exists
             $result['markers'] = $result['markers'] ?? [];
             
             // Cache the result

@@ -3,6 +3,11 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\PlagiarismCheck;
+use App\Models\AIDetection;
+use App\Models\Document;
+use App\Models\Form;
+use App\Models\ShortenedUrl;
 
 class DashboardController extends Controller
 {
@@ -11,16 +16,17 @@ class DashboardController extends Controller
         $userId = auth()->id();
         $user = auth()->user();
         
+        // Get actual statistics from database
         $stats = [
-            'plagiarism_checks' => 0,
-            'ai_detections'     => 0,
-            'documents'         => 0,
-            'forms'             => 0,
-            'urls'              => 0,
+            'plagiarism_checks' => PlagiarismCheck::where('user_id', $userId)->count(),
+            'ai_detections'     => AIDetection::where('user_id', $userId)->count(),
+            'documents'         => Document::where('user_id', $userId)->count(),
+            'forms'             => Form::where('user_id', $userId)->count(),
+            'urls'              => ShortenedUrl::where('user_id', $userId)->count(),
         ];
         
         // Get plan usage data
-        $planUsage = [];
+        $planUsage = $user->planUsage();
         
         return view('dashboard', compact('stats', 'planUsage'));
     }

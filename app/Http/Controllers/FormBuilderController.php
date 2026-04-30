@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use App\Models\Form;
 use App\Models\FormResponse;
+use App\Models\FormCollaborator;
+use App\Models\User;
 use Illuminate\Support\Str;
 
 class FormBuilderController extends Controller
@@ -225,7 +227,25 @@ class FormBuilderController extends Controller
     public function show($slug)
     {
         $form = Form::where('slug', $slug)->where('is_active', true)->firstOrFail();
-        return view('forms.show', compact('form'));
+        
+        $settings = $form->settings ?? [];
+        $hasSubmitted = false;
+        $submissionCount = 0;
+        $maxSubmissions = $settings['max_submissions'] ?? null;
+        
+        // Check if user has already submitted (but not if they're the form owner)
+        $isOwner = auth()->check() && auth()->id() === $form->user_id;
+        
+        if (!$isOwner && $maxSubmissions && $maxSubmissions > 0) {
+            $ipAddress = request()->ip();
+            $submissionCount = FormResponse::where('form_id', $form->id)
+                ->where('ip_address', $ipAddress)
+                ->count();
+            
+            $hasSubmitted = $submissionCount >= $maxSubmissions;
+        }
+        
+        return view('forms.show', compact('form', 'hasSubmitted', 'submissionCount', 'maxSubmissions', 'isOwner'));
     }
 
     public function submit(Request $request, $slug)
@@ -234,6 +254,20 @@ class FormBuilderController extends Controller
 
         if ($form->closes_at && now()->gt($form->closes_at)) {
             return back()->with('error', 'This form is no longer accepting responses.');
+        }
+
+        $settings = $form->settings ?? [];
+        
+        // Check submission limit
+        if (isset($settings['max_submissions']) && $settings['max_submissions'] > 0) {
+            $ipAddress = $request->ip();
+            $submissionCount = FormResponse::where('form_id', $form->id)
+                ->where('ip_address', $ipAddress)
+                ->count();
+            
+            if ($submissionCount >= $settings['max_submissions']) {
+                return back()->with('error', 'You have reached the maximum number of submissions for this form.');
+            }
         }
 
         $validationRules = [];
@@ -245,26 +279,77 @@ class FormBuilderController extends Controller
             if ($field['type'] === 'email') {
                 $rules[] = 'email';
             }
+            if ($field['type'] === 'file') {
+                $rules[] = 'file';
+                $rules[] = 'max:10240'; // 10MB max
+            }
             if (!empty($rules)) {
                 $validationRules['field_' . $field['id']] = $rules;
             }
+        }
+        
+        // Require email if setting is enabled
+        if ($settings['require_email'] ?? false) {
+            $validationRules['respondent_email'] = ['required', 'email'];
         }
 
         $request->validate($validationRules);
 
         $responses = [];
+        $respondentEmail = null;
+        
         foreach ($form->fields as $field) {
-            $responses[$field['id']] = $request->input('field_' . $field['id']);
+            $fieldName = 'field_' . $field['id'];
+            
+            // Handle file uploads
+            if ($field['type'] === 'file' && $request->hasFile($fieldName)) {
+                $file = $request->file($fieldName);
+                $path = $file->store('form-uploads', 'public');
+                $responses[$field['id']] = $path;
+            } else {
+                $value = $request->input($fieldName);
+                $responses[$field['id']] = $value;
+                
+                // Capture email from email fields
+                if ($field['type'] === 'email' && $value) {
+                    $respondentEmail = $value;
+                }
+            }
+        }
+        
+        // Use explicit respondent email if provided
+        if ($request->has('respondent_email')) {
+            $respondentEmail = $request->input('respondent_email');
         }
 
-        FormResponse::create([
+        $formResponse = FormResponse::create([
             'form_id' => $form->id,
             'responses' => $responses,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent()
+            'ip_address' => ($settings['collect_ip'] ?? true) ? $request->ip() : null,
+            'user_agent' => $request->userAgent(),
+            'respondent_email' => $respondentEmail
         ]);
 
-        return back()->with('success', 'Form submitted successfully! Thank you for your response.');
+        // Send email to respondent if enabled
+        if (($settings['send_email_to_respondent'] ?? false) && $respondentEmail) {
+            try {
+                \Mail::to($respondentEmail)->send(new \App\Mail\FormResponseConfirmation($form, $responses));
+            } catch (\Exception $e) {
+                \Log::error('Failed to send respondent email: ' . $e->getMessage());
+            }
+        }
+
+        // Send email to form owner if enabled
+        if ($settings['send_email_to_owner'] ?? false) {
+            try {
+                \Mail::to($form->user->email)->send(new \App\Mail\FormResponseNotification($form, $responses, $respondentEmail));
+            } catch (\Exception $e) {
+                \Log::error('Failed to send owner email: ' . $e->getMessage());
+            }
+        }
+
+        $message = $settings['submission_message'] ?? 'Form submitted successfully! Thank you for your response.';
+        return back()->with('success', $message);
     }
 
     public function responses(Form $form)
@@ -425,6 +510,79 @@ class FormBuilderController extends Controller
         $this->authorize('update', $form);
         $form->update(['is_active' => !$form->is_active]);
         return back()->with('success', 'Form status updated successfully!');
+    }
+
+    public function updateSettings(Request $request, Form $form)
+    {
+        $this->authorize('update', $form);
+
+        $settings = [
+            'send_email_to_respondent' => $request->has('send_email_to_respondent'),
+            'send_email_to_owner' => $request->has('send_email_to_owner'),
+            'max_submissions' => $request->input('max_submissions') ? (int)$request->input('max_submissions') : null,
+            'submission_message' => $request->input('submission_message'),
+            'require_email' => $request->has('require_email'),
+            'collect_ip' => $request->has('collect_ip'),
+        ];
+
+        $form->update(['settings' => $settings]);
+
+        return back()->with('success', 'Form settings updated successfully!');
+    }
+
+    public function getCollaborators(Form $form)
+    {
+        $this->authorize('view', $form);
+        
+        $collaborators = $form->collaborators()->with('user:id,name,email')->get();
+        
+        return response()->json([
+            'collaborators' => $collaborators
+        ]);
+    }
+
+    public function addCollaborator(Request $request, Form $form)
+    {
+        $this->authorize('update', $form);
+        
+        $request->validate([
+            'email' => 'required|email',
+            'role' => 'required|in:editor,viewer'
+        ]);
+        
+        $user = User::where('email', $request->email)->first();
+        
+        if (!$user) {
+            return response()->json(['message' => 'User not found with this email address'], 404);
+        }
+        
+        if ($user->id === $form->user_id) {
+            return response()->json(['message' => 'Cannot add form owner as collaborator'], 400);
+        }
+        
+        if ($form->collaborators()->where('user_id', $user->id)->exists()) {
+            return response()->json(['message' => 'User is already a collaborator'], 400);
+        }
+        
+        $form->collaborators()->create([
+            'user_id' => $user->id,
+            'role' => $request->role
+        ]);
+        
+        return response()->json(['message' => 'Collaborator added successfully']);
+    }
+
+    public function removeCollaborator(Form $form, FormCollaborator $collaborator)
+    {
+        $this->authorize('update', $form);
+        
+        if ($collaborator->form_id !== $form->id) {
+            return response()->json(['message' => 'Invalid collaborator'], 400);
+        }
+        
+        $collaborator->delete();
+        
+        return response()->json(['message' => 'Collaborator removed successfully']);
     }
 
     public function exportResponses(Form $form)

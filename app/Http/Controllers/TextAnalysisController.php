@@ -8,12 +8,17 @@ use App\Services\AccuracyTracker;
 
 class TextAnalysisController extends Controller
 {
-    private RailwayAIService $railwayAI;
+    private ?RailwayAIService $railwayAI = null;
     private AccuracyTracker $accuracyTracker;
 
     public function __construct()
     {
-        $this->railwayAI = new RailwayAIService();
+        try {
+            $this->railwayAI = new RailwayAIService();
+        } catch (\Exception $e) {
+            \Log::warning('RailwayAIService initialization failed', ['error' => $e->getMessage()]);
+            $this->railwayAI = null;
+        }
         $this->accuracyTracker = new AccuracyTracker();
     }
 
@@ -120,9 +125,11 @@ class TextAnalysisController extends Controller
     {
         try {
             $request->validate([
-                'text' => 'required|string|min:50',
+                'text' => 'required|string|min:100',
                 'method' => 'nullable|in:extractive,abstractive',
                 'sentences' => 'nullable|integer|min:2|max:7',
+            ], [
+                'text.min' => 'Text must be at least 100 characters long for summarization.'
             ]);
 
             $text = trim($request->input('text'));
@@ -153,12 +160,18 @@ class TextAnalysisController extends Controller
             $result['sentences_requested'] = $sentences;
 
             return response()->json($result);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'error' => true,
+                'error_message' => $e->validator->errors()->first(),
+                'summary' => null
+            ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'error' => true,
-                'error_message' => 'Validation error: ' . $e->getMessage(),
+                'error_message' => 'Summarization failed: ' . $e->getMessage(),
                 'summary' => null
-            ], 422);
+            ], 500);
         }
     }
 

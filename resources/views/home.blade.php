@@ -46,21 +46,6 @@
     <p>AI-Powered Content Analysis Platform with 15+ powerful tools</p>
 </div>
 
-<div class="upgrade-banner">
-    <div>
-        <h3>🚀 Get Started with IntegrityScan</h3>
-        <p>Access plagiarism detection, AI analysis, and 15+ powerful tools</p>
-    </div>
-    @auth
-    <a href="{{ route('dashboard') }}" class="upgrade-btn">Go to Dashboard</a>
-    @else
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="{{ route('login') }}" class="upgrade-btn">Login</a>
-        <a href="{{ route('register') }}" class="upgrade-btn" style="background:rgba(255,255,255,0.2);color:white;border:2px solid rgba(255,255,255,0.6);">Register Free</a>
-    </div>
-    @endauth
-</div>
-
 {{-- Platform Stats --}}
 <div class="section-title"><i class="fas fa-chart-bar"></i> Platform Statistics</div>
 <div class="stats-grid" style="margin-bottom: 30px;">

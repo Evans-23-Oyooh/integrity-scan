@@ -53,6 +53,7 @@ class User extends Authenticatable
             'password'                           => 'hashed',
             'subscription_starts_at'             => 'datetime',
             'subscription_ends_at'               => 'datetime',
+            'last_login_at'                      => 'datetime',
         ];
     }
 

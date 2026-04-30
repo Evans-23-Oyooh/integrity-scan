@@ -43,4 +43,19 @@ return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
     ],
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL') . '/auth/google/callback'),
+    ],
+
+    'google_search' => [
+        'key' => env('GOOGLE_SEARCH_API_KEY'),
+        'cx' => env('GOOGLE_SEARCH_CX'),
+    ],
+
+    'bing_search' => [
+        'key' => env('BING_SEARCH_API_KEY'),
+    ],
 ];

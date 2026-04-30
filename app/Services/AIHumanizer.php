@@ -5,12 +5,10 @@ namespace App\Services;
 class AIHumanizer
 {
     private PythonMLService $ml;
-    private PlagiarismRemover $remover;
 
     public function __construct()
     {
         $this->ml = new PythonMLService();
-        $this->remover = new PlagiarismRemover();
     }
 
     /**

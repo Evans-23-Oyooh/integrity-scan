@@ -26,19 +26,41 @@ class AdminController extends Controller
 
     public function dashboard()
     {
+        // Basic stats
         $stats = [
             'total_users'           => User::count(),
+            'verified_users'        => User::whereNotNull('email_verified_at')->count(),
             'active_subscriptions'  => User::where('subscription_plan', '!=', 'free')->count(),
             'total_documents'       => Document::count(),
             'total_forms'           => Form::count(),
             'total_responses'       => FormResponse::count(),
             'revenue_this_month'    => $this->calculateMonthlyRevenue(),
+            'revenue_total'         => $this->calculateTotalRevenue(),
         ];
 
+        // Monthly generation stats
+        $monthlyStats = [
+            'ai_detections'         => \App\Models\AIDetection::whereMonth('created_at', now()->month)->count(),
+            'plagiarism_checks'     => \App\Models\PlagiarismCheck::whereMonth('created_at', now()->month)->count(),
+            'documents_created'     => Document::whereMonth('created_at', now()->month)->count(),
+            'forms_created'         => Form::whereMonth('created_at', now()->month)->count(),
+            'form_responses'        => FormResponse::whereMonth('created_at', now()->month)->count(),
+            'shortened_urls'        => \App\Models\ShortenedUrl::whereMonth('created_at', now()->month)->count(),
+            'text_analyses'         => \App\Models\TextStatistic::whereMonth('created_at', now()->month)->count(),
+            'sentiment_analyses'    => \App\Models\SentimentAnalysis::whereMonth('created_at', now()->month)->count(),
+        ];
+
+        // Growth stats (compare to last month)
+        $growthStats = [
+            'users_growth'          => $this->calculateGrowth(User::class),
+            'subscriptions_growth'  => $this->calculateGrowth(User::class, ['subscription_plan', '!=', 'free']),
+            'documents_growth'      => $this->calculateGrowth(Document::class),
+            'forms_growth'          => $this->calculateGrowth(Form::class),
+        ];
+
+        // Recent activity
         $recentUsers = User::latest()->take(10)->get();
-
         $planPrices = SubscriptionPlan::pluck('price', 'slug');
-
         $recentSubscriptions = User::where('subscription_plan', '!=', 'free')
             ->latest('subscription_starts_at')
             ->take(10)
@@ -47,7 +69,78 @@ class AdminController extends Controller
                 $user->plan_price = $planPrices[$user->subscription_plan] ?? 0;
             });
 
-        return view('admin.dashboard', compact('stats', 'recentUsers', 'recentSubscriptions'));
+        // System health
+        $systemHealth = [
+            'storage_used'          => $this->getStorageUsed(),
+            'database_size'         => $this->getDatabaseSize(),
+            'cache_status'          => $this->getCacheStatus(),
+        ];
+
+        return view('admin.dashboard', compact('stats', 'monthlyStats', 'growthStats', 'recentUsers', 'recentSubscriptions', 'systemHealth'));
+    }
+
+    private function calculateGrowth($model, $conditions = [])
+    {
+        $thisMonth = $model::whereMonth('created_at', now()->month);
+        $lastMonth = $model::whereMonth('created_at', now()->subMonth()->month);
+        
+        if (!empty($conditions)) {
+            $thisMonth->where($conditions[0], $conditions[1], $conditions[2]);
+            $lastMonth->where($conditions[0], $conditions[1], $conditions[2]);
+        }
+        
+        $thisMonthCount = $thisMonth->count();
+        $lastMonthCount = $lastMonth->count();
+        
+        if ($lastMonthCount == 0) return $thisMonthCount > 0 ? 100 : 0;
+        
+        return round((($thisMonthCount - $lastMonthCount) / $lastMonthCount) * 100, 1);
+    }
+
+    private function getStorageUsed()
+    {
+        $path = storage_path('app/public');
+        if (!file_exists($path)) return '0 MB';
+        
+        $size = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path)) as $file) {
+            $size += $file->getSize();
+        }
+        
+        return $this->formatBytes($size);
+    }
+
+    private function getDatabaseSize()
+    {
+        try {
+            $dbName = config('database.connections.mysql.database');
+            $result = \DB::select("SELECT SUM(data_length + index_length) as size FROM information_schema.TABLES WHERE table_schema = ?", [$dbName]);
+            return $this->formatBytes($result[0]->size ?? 0);
+        } catch (\Exception $e) {
+            return 'N/A';
+        }
+    }
+
+    private function getCacheStatus()
+    {
+        try {
+            \Cache::get('test');
+            return 'Active';
+        } catch (\Exception $e) {
+            return 'Inactive';
+        }
+    }
+
+    private function formatBytes($bytes)
+    {
+        if ($bytes >= 1073741824) {
+            return number_format($bytes / 1073741824, 2) . ' GB';
+        } elseif ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2) . ' MB';
+        } elseif ($bytes >= 1024) {
+            return number_format($bytes / 1024, 2) . ' KB';
+        }
+        return $bytes . ' B';
     }
 
     public function users(Request $request)
@@ -298,7 +391,11 @@ class AdminController extends Controller
 
     public function forms()
     {
-        $forms = Form::with('user')->withCount('responses')->latest()->paginate(20);
+        $forms = Form::where('user_id', auth()->id())
+            ->with('user')
+            ->withCount('responses')
+            ->latest()
+            ->paginate(20);
         return view('admin.forms', compact('forms'));
     }
 
@@ -495,6 +592,13 @@ class AdminController extends Controller
             ->where('status', 'success')
             ->whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year)
+            ->sum('amount');
+    }
+
+    private function calculateTotalRevenue()
+    {
+        return DB::table('payments')
+            ->where('status', 'success')
             ->sum('amount');
     }
 

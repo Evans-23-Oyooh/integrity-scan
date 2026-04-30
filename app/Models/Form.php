@@ -38,4 +38,35 @@ class Form extends Model
     {
         return $this->hasMany(FormResponse::class);
     }
+
+    public function collaborators()
+    {
+        return $this->hasMany(FormCollaborator::class);
+    }
+
+    public function isCollaborator($userId)
+    {
+        return $this->collaborators()->where('user_id', $userId)->exists();
+    }
+
+    public function canEdit($userId)
+    {
+        if ($this->user_id === $userId) {
+            return true;
+        }
+        
+        return $this->collaborators()
+            ->where('user_id', $userId)
+            ->where('role', 'editor')
+            ->exists();
+    }
+
+    public function canView($userId)
+    {
+        if ($this->user_id === $userId) {
+            return true;
+        }
+        
+        return $this->collaborators()->where('user_id', $userId)->exists();
+    }
 }

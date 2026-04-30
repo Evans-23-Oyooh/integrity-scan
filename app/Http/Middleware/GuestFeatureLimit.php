@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
  */
 class GuestFeatureLimit
 {
-    private const LIMIT = 3;
+    private const LIMIT = 2;
 
     // Human-readable names for the modal
     private array $names = [

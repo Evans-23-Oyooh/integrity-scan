@@ -1,15 +1,23 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /api
+Disallow: /admin/
+Disallow: /profile
 Disallow: /dashboard
-Disallow: /settings
-Disallow: /account
+Disallow: /api/
 Disallow: /*.json$
-Disallow: /*?*sort=
-Disallow: /*?*filter=
 
-Sitemap: {{ config('app.url') }}/sitemap.xml
+# Sitemaps
+Sitemap: https://scan.vla-software.com/sitemap.xml
 
-# Crawl delay for respectful crawling
+# Crawl-delay
 Crawl-delay: 1
+
+# Allow specific bots
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Slurp
+Allow: /

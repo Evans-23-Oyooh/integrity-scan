@@ -30,12 +30,50 @@ class AuthController extends Controller
         try {
             $googleUser = Socialite::driver('google')->user();
 
-            $user = User::where('email', $googleUser->getEmail())->first();
+            Log::info('Google OAuth callback received', [
+                'google_id' => $googleUser->getId(),
+                'email' => $googleUser->getEmail(),
+                'name' => $googleUser->getName(),
+            ]);
+
+            // Find user by email or google_id
+            $user = User::where('email', $googleUser->getEmail())
+                ->orWhere('google_id', $googleUser->getId())
+                ->first();
 
             if ($user) {
-                // Existing user — log them in
+                Log::info('Existing user found', ['user_id' => $user->id]);
+
+                // Existing user — update google_id if not set and verify email
+                if (!$user->google_id) {
+                    $user->forceFill([
+                        'google_id' => $googleUser->getId(),
+                    ])->save();
+                    Log::info('Google ID saved for existing user', ['user_id' => $user->id]);
+                }
+
+                // Auto-verify email for Google users
+                if (!$user->email_verified) {
+                    $user->forceFill([
+                        'email_verified' => true,
+                        'email_verification_code' => null,
+                        'email_verification_code_expires_at' => null,
+                    ])->save();
+                    Log::info('Email verified for Google user', ['user_id' => $user->id]);
+                }
+
+                // Update last login
+                $user->update(['last_login_at' => now()]);
+
                 Auth::login($user);
+
+                Log::info('User logged in via Google OAuth', [
+                    'user_id' => $user->id,
+                    'email'   => $user->email,
+                ]);
             } else {
+                Log::info('Creating new user from Google OAuth');
+
                 // New user — create account
                 $user = User::create([
                     'name'     => $googleUser->getName(),
@@ -44,13 +82,15 @@ class AuthController extends Controller
                     'google_id' => $googleUser->getId(),
                 ]);
 
+                Log::info('User created, setting additional fields', ['user_id' => $user->id]);
+
                 $user->forceFill([
                     'role'              => 'user',
                     'subscription_plan' => 'free',
                     'email_verified'    => true,
                 ])->save();
 
-                Log::info('New user via Google OAuth', [
+                Log::info('New user created via Google OAuth', [
                     'user_id' => $user->id,
                     'email'   => $user->email,
                 ]);
@@ -60,13 +100,29 @@ class AuthController extends Controller
 
             request()->session()->regenerate();
 
-            return redirect()->intended(
-                Auth::user()->role === 'admin' ? '/admin/dashboard' : '/dashboard'
-            );
+            Log::info('Session regenerated, redirecting user', [
+                'user_id' => Auth::id(),
+                'role' => Auth::user()->role,
+            ]);
+
+            // Redirect based on role
+            $redirectUrl = Auth::user()->role === 'admin' 
+                ? '/admin/dashboard' 
+                : '/dashboard';
+
+            return redirect()->intended($redirectUrl)
+                ->with('success', 'Welcome back, ' . Auth::user()->name . '!');
+
         } catch (\Exception $e) {
-            Log::error('Google OAuth error', ['error' => $e->getMessage()]);
+            Log::error('Google OAuth error', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
             return redirect()->route('login')
-                ->with('error', 'Google sign-in failed. Please try again.');
+                ->with('error', 'Google sign-in failed: ' . $e->getMessage());
         }
     }
 
@@ -108,6 +164,9 @@ class AuthController extends Controller
         // Attempt authentication
         if (Auth::attempt($validated, $request->filled('remember'))) {
             $request->session()->regenerate();
+            
+            // Update last login timestamp
+            $user->update(['last_login_at' => now()]);
 
             // Log successful login
             Log::info('User login successful', [

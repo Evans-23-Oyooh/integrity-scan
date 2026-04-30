@@ -11,7 +11,12 @@ class APITestController extends Controller
 
     public function __construct()
     {
-        $this->railwayAI = new RailwayAIService();
+        try {
+            $this->railwayAI = new RailwayAIService();
+        } catch (\Exception $e) {
+            \Log::warning('RailwayAIService initialization failed', ['error' => $e->getMessage()]);
+            $this->railwayAI = null;
+        }
     }
 
     public function index()

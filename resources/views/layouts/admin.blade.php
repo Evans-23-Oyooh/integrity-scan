@@ -170,9 +170,6 @@
                 <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                     <i class="fas fa-tachometer-alt"></i>Dashboard
                 </a>
-                <a href="{{ route('dashboard') }}" class="sidebar-link">
-                    <i class="fas fa-home"></i>Back to Site
-                </a>
             </div>
 
             <div class="sidebar-section">
@@ -183,11 +180,8 @@
                 <a href="{{ route('admin.subscriptions') }}" class="sidebar-link {{ request()->routeIs('admin.subscriptions') ? 'active' : '' }}">
                     <i class="fas fa-crown"></i>Subscriptions
                 </a>
-                <a href="{{ route('admin.documents') }}" class="sidebar-link {{ request()->routeIs('admin.documents') ? 'active' : '' }}">
-                    <i class="fas fa-file-alt"></i>Documents
-                </a>
-                <a href="{{ route('admin.forms') }}" class="sidebar-link {{ request()->routeIs('admin.forms') ? 'active' : '' }}">
-                    <i class="fas fa-clipboard-list"></i>Forms
+                <a href="{{ route('admin.blog.index') }}" class="sidebar-link {{ request()->routeIs('admin.blog.*') ? 'active' : '' }}">
+                    <i class="fas fa-blog"></i>Blog & Newsletter
                 </a>
             </div>
 
@@ -232,9 +226,18 @@
 
             <div class="sidebar-section">
                 <div class="sidebar-title">System</div>
+                <a href="{{ route('profile') }}" class="sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    <i class="fas fa-user-cog"></i>Profile Settings
+                </a>
                 <a href="{{ route('admin.settings') }}" class="sidebar-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}">
                     <i class="fas fa-cog"></i>Settings
                 </a>
+                <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
+                    @csrf
+                    <button type="submit" class="sidebar-link" style="width: 100%; background: none; border: none; cursor: pointer; text-align: left;">
+                        <i class="fas fa-sign-out-alt"></i>Logout
+                    </button>
+                </form>
             </div>
         </nav>
 

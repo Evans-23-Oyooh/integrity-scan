@@ -13,7 +13,8 @@ class FormResponse extends Model
         'form_id',
         'responses',
         'ip_address',
-        'user_agent'
+        'user_agent',
+        'respondent_email'
     ];
 
     protected $casts = [

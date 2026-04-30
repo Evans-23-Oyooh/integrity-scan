@@ -200,6 +200,13 @@
 
             <!-- Form Container -->
             <div class="form-container rounded-lg">
+                <!-- Owner Preview Badge -->
+                @if(isset($isOwner) && $isOwner)
+                <div style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 12px 20px; text-align: center; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <i class="fas fa-eye"></i> PREVIEW MODE - You are viewing your own form
+                </div>
+                @endif
+                
                 <!-- Header -->
                 <div class="form-header">
                     <h1 class="form-title">{{ $form->title }}</h1>
@@ -210,6 +217,26 @@
 
                 <!-- Body -->
                 <div class="form-body">
+                    <!-- Already Submitted Message -->
+                    @if($hasSubmitted)
+                        <div style="text-align:center; padding: 32px 16px;">
+                            <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+                                <i class="fas fa-check-double" style="font-size:32px;color:white;"></i>
+                            </div>
+                            <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:0 0 8px;">Already Submitted</h2>
+                            <p style="font-size:13px;color:#6b7280;margin:0 0 12px;line-height:1.6;">
+                                You have already submitted {{ $submissionCount }} response{{ $submissionCount > 1 ? 's' : '' }} to this form.
+                            </p>
+                            @if($maxSubmissions)
+                            <p style="font-size:12px;color:#9ca3af;margin:0 0 28px;">
+                                Maximum submissions allowed: {{ $maxSubmissions }}
+                            </p>
+                            @endif
+                            <div style="background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 16px;border-radius:6px;text-align:left;font-size:12px;color:#92400e;">
+                                <i class="fas fa-info-circle"></i> <strong>Note:</strong> This form limits the number of submissions per user. If you need to submit again, please contact the form owner.
+                            </div>
+                        </div>
+                    @else
                     <!-- Error Messages -->
                     @if ($errors->any())
                         <div class="alert alert-error">
@@ -248,7 +275,7 @@
                         </div>
                     @else
                     {{-- ── Form fields ── --}}
-                    <form action="{{ route('forms.submit', $form->slug) }}" method="POST" id="mainForm">
+                    <form action="{{ route('forms.submit', $form->slug) }}" method="POST" id="mainForm" enctype="multipart/form-data">
                         @csrf
 
                         @foreach ($form->fields as $index => $field)
@@ -398,10 +425,11 @@
                         @endforeach
                     </form>
                     @endif {{-- end @else success --}}
+                    @endif {{-- end @else hasSubmitted --}}
                 </div>
 
-                <!-- Footer — hidden after successful submission -->
-                @if(!session('success'))
+                <!-- Footer — hidden after successful submission or already submitted -->
+                @if(!session('success') && !$hasSubmitted)
                 <div class="form-footer">
                     <button type="reset" form="mainForm" class="clear-btn">
                         <i class="fas fa-redo"></i> Clear

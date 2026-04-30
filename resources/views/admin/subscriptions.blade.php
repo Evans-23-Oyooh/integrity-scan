@@ -115,6 +115,7 @@
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Price</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Documents</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Forms</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Features</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Subscribers</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Status</th>
                         <th style="padding: 12px; text-align: left; font-weight: 600; color: #666; font-size: 14px;">Actions</th>
@@ -130,6 +131,24 @@
                         <td style="padding: 12px; color: #333;">KSh {{ number_format($plan->price) }}/mo</td>
                         <td style="padding: 12px; color: #666;">{{ $plan->max_documents == -1 ? 'Unlimited' : $plan->max_documents }}</td>
                         <td style="padding: 12px; color: #666;">{{ $plan->max_forms == -1 ? 'Unlimited' : $plan->max_forms }}</td>
+                        <td style="padding: 12px;">
+                            @if($plan->features && count($plan->features) > 0)
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px; max-width: 300px;">
+                                    @foreach(array_slice($plan->features, 0, 3) as $feature)
+                                        <span style="background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">
+                                            {{ $feature }}
+                                        </span>
+                                    @endforeach
+                                    @if(count($plan->features) > 3)
+                                        <span style="background: #f3f4f6; color: #6b7280; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">
+                                            +{{ count($plan->features) - 3 }} more
+                                        </span>
+                                    @endif
+                                </div>
+                            @else
+                                <span style="color: #9ca3af; font-size: 12px;">No features</span>
+                            @endif
+                        </td>
                         <td style="padding: 12px; color: #666;">{{ \App\Models\User::where('subscription_plan', $plan->slug)->count() }}</td>
                         <td style="padding: 12px;">
                             <span style="padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;

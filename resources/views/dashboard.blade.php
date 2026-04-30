@@ -163,10 +163,6 @@
         <div class="stat-lbl">Plagiarism Checks</div>
     </div>
     <div class="stat-card">
-        <div class="stat-num">{{ $stats['ai_detections'] }}</div>
-        <div class="stat-lbl">AI Detections</div>
-    </div>
-    <div class="stat-card">
         <div class="stat-num">{{ $stats['documents'] }}</div>
         <div class="stat-lbl">Documents</div>
     </div>
@@ -190,10 +186,6 @@
     <a href="{{ route('plagiarism.removal') }}" class="action-card">
         <i class="fas fa-eraser" style="color:#10b981;"></i>
         <div class="label">Remove Plagiarism</div>
-    </a>
-    <a href="{{ route('ai.detection') }}" class="action-card">
-        <i class="fas fa-robot" style="color:#3b82f6;"></i>
-        <div class="label">AI Detection</div>
     </a>
     <a href="{{ route('text.summary') }}" class="action-card">
         <i class="fas fa-compress-alt" style="color:#8b5cf6;"></i>
@@ -254,13 +246,13 @@
     <div class="info-card">
         <div class="section-title" style="margin-top:0;"><i class="fas fa-star"></i> Platform Features</div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>Multi-algorithm plagiarism detection</span></div>
-        <div class="feature-item"><i class="fas fa-check-circle"></i><span>AI content detection & humanization</span></div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>Advanced text summarization</span></div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>Sentiment analysis with scoring</span></div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>URL shortening with analytics</span></div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>QR code generation (10+ types)</span></div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>Form builder with responses</span></div>
         <div class="feature-item"><i class="fas fa-check-circle"></i><span>Text to speech & speech to text</span></div>
+        <div class="feature-item"><i class="fas fa-check-circle"></i><span>Document & image conversion</span></div>
     </div>
     <div class="info-card">
         <div class="section-title" style="margin-top:0;"><i class="fas fa-graduation-cap"></i> Getting Started</div>
