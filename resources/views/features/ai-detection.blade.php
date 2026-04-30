@@ -284,10 +284,17 @@
             <i class="fas fa-robot" id="checkIcon"></i>
             <span id="checkLabel">Detect AI Content</span>
         </button>
+        @auth
         <button class="btn-remove disabled" id="removeBtn">
             <i class="fas fa-user-edit" id="removeIcon"></i>
             <span id="removeLabel">Humanize Text</span>
         </button>
+        @else
+        <button class="btn-remove disabled" id="removeBtn" style="display:none;">
+            <i class="fas fa-user-edit" id="removeIcon"></i>
+            <span id="removeLabel">Humanize Text</span>
+        </button>
+        @endauth
         <span class="word-pill" id="wordPill">0 / 5,000 words</span>
     </div>
 
@@ -329,19 +336,31 @@
         {{-- Right: AI-free text --}}
         <div class="panel" style="position:relative;">
             <div class="panel-head">
-                <span class="ptitle" id="rightPanelTitle"><i class="fas fa-magic" style="color:#10b981;"></i> AI-Free Text</span>
+                <span class="ptitle" id="rightPanelTitle"><i class="fas fa-magic" style="color:#10b981;"></i> 
+                    @auth
+                    AI-Free Text
+                    @else
+                    Analysis Results
+                    @endauth
+                </span>
                 <div style="display:flex;align-items:center;gap:10px;">
                     <span class="pmeta" id="rightPanelMeta" style="display:flex; align-items:center; gap:5px;">
                         <span style="width:10px;height:10px;background:#fef3c7;border:1px solid #fde68a;border-radius:2px;display:inline-block;"></span>
-                        <span style="color:#92400e; font-weight:600;">Changed</span>
+                        <span style="color:#92400e; font-weight:600;">Ready</span>
                     </span>
+                    @auth
                     <button id="copyBtn" onclick="copyAiFreeText()" style="display:none;padding:4px 10px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;color:#374151;">
                         <i class="fas fa-copy"></i> Copy
                     </button>
+                    @endauth
                 </div>
             </div>
             <div class="highlight-area empty" id="highlightArea">
+                @auth
                 AI-free text will appear here after processing…
+                @else
+                Detection results will appear here. Sign in to humanize text.
+                @endauth
             </div>
             <div class="loading-overlay" id="loadingOverlay">
                 <div class="spinner"></div>
