@@ -329,7 +329,7 @@
             <textarea
                 id="textInput"
                 class="input-area"
-                placeholder="Paste your text here… The AI will analyze linguistic patterns to detect AI-generated content."
+                placeholder="Paste your text here… The AI will analyze linguistic patterns to detect AI-generated content. (Minimum 10 words required)"
             ></textarea>
         </div>
 
